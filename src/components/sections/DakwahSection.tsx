@@ -163,7 +163,7 @@ export default function DakwahSection() {
 
                     {/* Social bar — Share, Like, Comment */}
                     <div onClick={(e) => e.stopPropagation()}>
-                      <SocialBar itemType="dakwah" itemId={item.id} itemTitle={item.title} />
+                      <SocialBar itemType="dakwah" itemId={item.id} itemTitle={item.title} itemImage={item.image} />
                     </div>
                   </CardContent>
                 </Card>

@@ -890,7 +890,7 @@ export default function BerandaSection() {
                     <p className="text-sm text-[#404944] line-clamp-2">{item.excerpt || ''}</p>
                     {/* Social bar — Share, Like, Comment */}
                     <div onClick={(e) => e.stopPropagation()}>
-                      <SocialBar itemType="news" itemId={item.id} itemTitle={item.title} />
+                      <SocialBar itemType="news" itemId={item.id} itemTitle={item.title} itemImage={item.image} />
                     </div>
                   </CardContent>
                 </Card>
@@ -1046,7 +1046,7 @@ export default function BerandaSection() {
                     </div>
                     {/* Social bar — Share, Like, Comment */}
                     <div onClick={(e) => e.stopPropagation()}>
-                      <SocialBar itemType="dakwah" itemId={item.id} itemTitle={item.title} />
+                      <SocialBar itemType="dakwah" itemId={item.id} itemTitle={item.title} itemImage={item.image} />
                     </div>
                   </CardContent>
                 </Card>

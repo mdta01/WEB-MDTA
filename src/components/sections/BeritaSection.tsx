@@ -189,7 +189,7 @@ export default function BeritaSection() {
 
                     {/* Social bar — Share, Like, Comment */}
                     <div onClick={(e) => e.stopPropagation()}>
-                      <SocialBar itemType="news" itemId={item.id} itemTitle={item.title} />
+                      <SocialBar itemType="news" itemId={item.id} itemTitle={item.title} itemImage={item.image} />
                     </div>
                   </CardContent>
                 </Card>
