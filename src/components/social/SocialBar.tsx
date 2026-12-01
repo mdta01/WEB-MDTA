@@ -96,9 +96,25 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
   // WhatsApp/Facebook crawlers will fetch og:image from the article URL
   // to generate the link preview (thumbnail image).
   const handleShare = useCallback(async () => {
+    // ============ Share — Native Web Share API + WhatsApp compatibility ============
+    // CRITICAL: WhatsApp on Android v15 ignores the `url` parameter when sharing
+    // with files (image). The link doesn't appear in the message body.
+    // Fix: ALWAYS include the URL in the `text` parameter, not just in `url`.
+    // This ensures the link is visible as clickable text in ALL WhatsApp versions
+    // (Android v8 through v15, iOS, Web).
+    //
+    // Strategy:
+    // 1. If Web Share API + image file supported: share image + text (with URL inline)
+    // 2. If Web Share API only (no file): share text + url
+    // 3. Fallback (desktop/old browsers): open WhatsApp direct with text+URL
     const shareUrl = typeof window !== 'undefined'
       ? `${window.location.origin}/${itemType === 'news' ? 'berita' : 'dakwah'}/${itemId}`
       : ''
+
+    // Share text — ALWAYS includes URL inline (not just in `url` param).
+    // This is the key fix: WhatsApp v15 drops `url` param when files are attached,
+    // but keeps `text` param. So we put URL inside text.
+    const shareText = `${itemTitle}\n\nBaca selengkapnya: ${shareUrl}`
 
     // Try to share image as file (mobile native — shows image in share sheet)
     if (typeof navigator !== 'undefined' && navigator.share && itemImage) {
@@ -114,8 +130,8 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
               title: itemTitle,
-              text: itemTitle,
-              url: shareUrl,
+              text: shareText,  // URL included in text (WhatsApp v15 compatible)
+              url: shareUrl,    // Also pass url param (some apps use it)
               files: [file],
             })
             return
@@ -131,7 +147,7 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
       try {
         await navigator.share({
           title: itemTitle,
-          text: itemTitle,
+          text: shareText,  // URL included in text
           url: shareUrl,
         })
         return
@@ -141,9 +157,8 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
     }
 
     // Fallback for desktop browsers without Web Share API:
-    // Open WhatsApp directly with text (URL included for og:image preview)
-    const whatsappText = `${itemTitle}\n\n${shareUrl}`
-    const waUrl = `https://wa.me/?text=${encodeURIComponent(whatsappText)}`
+    // Open WhatsApp directly with text (URL included)
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`
     if (typeof window !== 'undefined') {
       window.open(waUrl, '_blank')
     }
