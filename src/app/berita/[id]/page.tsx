@@ -28,7 +28,25 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const title = article?.title || 'Berita MDTA Miftahul Ulum 01'
   const description = article?.excerpt || (article?.content?.substring(0, 200) || 'Berita terbaru dari MDTA Miftahul Ulum 01')
-  const image = article?.image || `${BASE_URL}/images/hero-madrasah.webp`
+  // Optimize image for WhatsApp/Facebook preview:
+  // - Cloudinary URL: add f_auto,q_auto,w_1200,h_630,c_fill transformation
+  //   This generates a 1200x630 image (OG standard) with smart crop.
+  //   Without this, WhatsApp may reject the image if dimensions don't match og:image:width/height.
+  // - Non-Cloudinary URL (e.g. look.jmgbb.com): use as-is (can't transform)
+  // - No image: fallback to local hero image (already 1200x630-ish)
+  const rawImage = article?.image
+  let image = `${BASE_URL}/images/hero-madrasah.webp`
+  if (rawImage) {
+    if (rawImage.includes('res.cloudinary.com')) {
+      // Insert Cloudinary transformation: f_auto,q_auto,w_1200,h_630,c_fill,g_auto
+      image = rawImage.replace(
+        '/image/upload/',
+        '/image/upload/f_jpg,q_auto,w_1200,h_630,c_fill,g_auto/'
+      )
+    } else {
+      image = rawImage
+    }
+  }
   const url = `${BASE_URL}/berita/${id}`
 
   return {

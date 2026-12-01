@@ -28,7 +28,19 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const title = article?.title || 'Dakwah & Kajian MDTA Miftahul Ulum 01'
   const description = article?.content?.substring(0, 200) || 'Kajian dan dakwah dari MDTA Miftahul Ulum 01'
-  const image = article?.image || `${BASE_URL}/images/hero-madrasah.webp`
+  // Optimize image for WhatsApp/Facebook preview (same as berita route)
+  const rawImage = article?.image
+  let image = `${BASE_URL}/images/hero-madrasah.webp`
+  if (rawImage) {
+    if (rawImage.includes('res.cloudinary.com')) {
+      image = rawImage.replace(
+        '/image/upload/',
+        '/image/upload/f_jpg,q_auto,w_1200,h_630,c_fill,g_auto/'
+      )
+    } else {
+      image = rawImage
+    }
+  }
   const url = `${BASE_URL}/dakwah/${id}`
 
   return {

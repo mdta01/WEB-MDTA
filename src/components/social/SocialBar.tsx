@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Heart, MessageCircle, Share2, Facebook, MessageCircle as WhatsApp, Link2, X } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { Heart, MessageCircle, Share2 } from 'lucide-react'
 import { useCommentStore } from '@/store/useCommentStore'
 
 interface SocialBarProps {
@@ -28,9 +27,6 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
   const [likes, setLikes] = useState(0)
   const [liked, setLiked] = useState(false)
   const [commentCount, setCommentCount] = useState(0)
-  const [showShare, setShowShare] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const [sharing, setSharing] = useState(false)
 
   const openCommentPanel = useCommentStore((s) => s.open)
 
@@ -49,8 +45,7 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
 
   // ============ Optimistic Like ============
   // Immediately update UI for instant feedback, then send API request.
-  // If API fails, revert the UI change. This eliminates the "lag" users feel
-  // when clicking Like — the heart fills instantly, count updates instantly.
+  // If API fails, revert the UI change.
   const handleLike = useCallback(async () => {
     const sid = getSessionId()
     if (!sid) return
@@ -93,92 +88,75 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
     openCommentPanel(itemType, itemId, itemTitle)
   }
 
-  // ============ Share with image ============
-  // CRITICAL: WhatsApp/Facebook crawlers fetch the og:image meta tag from the
-  // shared URL to generate the link preview (thumbnail image).
+  // ============ Share — Native Web Share API only (bawaan HP) ============
+  // Use navigator.share() which opens the NATIVE share sheet from the OS
+  // (Android share sheet, iOS share sheet). This is what user prefers —
+  // no custom dropdown, just the phone's built-in share menu.
   //
-  // For this to work, the share URL must be UNIQUE per article (not generic
-  // ?page=berita), so each article has its own og:image meta tag.
-  //
-  // We use: /berita/<id> or /dakwah/<id> as the share URL.
-  // These routes are server-rendered with article-specific og:image meta tags.
-  //
-  // If the article has an image, that image URL is used as og:image.
-  // If no image, fallback to /api/og dynamic OG image generator.
-  const shareUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/${itemType === 'news' ? 'berita' : 'dakwah'}/${itemId}`
-    : ''
+  // WhatsApp/Facebook crawlers will fetch og:image from the article URL
+  // to generate the link preview (thumbnail image).
+  const handleShare = useCallback(async () => {
+    const shareUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/${itemType === 'news' ? 'berita' : 'dakwah'}/${itemId}`
+      : ''
 
-  // WhatsApp share text — title + article URL.
-  // WhatsApp crawler will fetch the URL for og:image preview.
-  // We DON'T include the raw image URL in the text body (that shows as ugly
-  // link text). Instead, the og:image meta tag on the article page provides
-  // the preview image automatically.
-  const whatsappText = `${itemTitle}\n\n${shareUrl}`
-  const waUrl = `https://wa.me/?text=${encodeURIComponent(whatsappText)}`
-
-  // Facebook share — Facebook crawls the URL for og:image/og:title
-  const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`
-
-  const handleShare = async () => {
-    setSharing(true)
-
-    // Try Web Share API first (mobile native sharing)
-    // Supports sharing files (images) on supported browsers
-    if (typeof navigator !== 'undefined' && navigator.share) {
+    // Try to share image as file (mobile native — shows image in share sheet)
+    if (typeof navigator !== 'undefined' && navigator.share && itemImage) {
       try {
-        // If we have an image URL, try to share it as a file (mobile only)
-        if (itemImage) {
-          try {
-            const response = await fetch(itemImage, { mode: 'cors' })
-            if (response.ok) {
-              const blob = await response.blob()
-              const file = new File([blob], 'berita.jpg', { type: blob.type || 'image/jpeg' })
-              // Check if navigator.canShare with files
-              if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                await navigator.share({
-                  title: itemTitle,
-                  text: itemTitle,
-                  url: shareUrl,
-                  files: [file],
-                })
-                setSharing(false)
-                return
-              }
-            }
-          } catch {
-            // If file fetch fails (CORS etc.), fall through to text-only share
+        // Fetch the image as a blob to share as a file
+        const response = await fetch(itemImage, { mode: 'cors' })
+        if (response.ok) {
+          const blob = await response.blob()
+          const file = new File([blob], `${itemType}-${itemId}.jpg`, {
+            type: blob.type || 'image/jpeg',
+          })
+          // Check if the browser supports sharing files
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: itemTitle,
+              text: itemTitle,
+              url: shareUrl,
+              files: [file],
+            })
+            return
           }
         }
-
-        // Text-only share (no image file)
-        await navigator.share({ title: itemTitle, text: itemTitle, url: shareUrl })
-        setSharing(false)
-        return
       } catch {
-        // User cancelled or share failed — show fallback options
+        // File fetch/share failed — fall through to text-only share
       }
     }
 
-    // Fallback — show share options dropdown
-    setShowShare(true)
-    setSharing(false)
-  }
+    // Text-only share (no image file) — still uses native share sheet
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: itemTitle,
+          text: itemTitle,
+          url: shareUrl,
+        })
+        return
+      } catch {
+        // User cancelled or share failed — fall through to WhatsApp direct
+      }
+    }
 
-  const copyUrl = () => {
-    navigator.clipboard?.writeText(shareUrl)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
+    // Fallback for desktop browsers without Web Share API:
+    // Open WhatsApp directly with text (URL included for og:image preview)
+    const whatsappText = `${itemTitle}\n\n${shareUrl}`
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(whatsappText)}`
+    if (typeof window !== 'undefined') {
+      window.open(waUrl, '_blank')
+    }
+  }, [itemType, itemId, itemTitle, itemImage])
 
   return (
     <div className="relative">
-      {/* Action bar */}
-      <div className="flex items-center gap-1 sm:gap-2 mt-3 pt-3 border-t border-[#e4e2de]">
+      {/* Action bar — minimal, no distracting effects */}
+      <div className="flex items-center gap-1.5 sm:gap-2 mt-3 pt-3 border-t border-[#e4e2de]">
         {/* Like button — optimistic update for instant feedback */}
         <button
           onClick={handleLike}
-          className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all active:scale-95 ${
+          className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
             liked
               ? 'bg-[#ba1a1a]/10 text-[#ba1a1a]'
               : 'bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8'
@@ -186,66 +164,30 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
           aria-pressed={liked}
           aria-label={liked ? 'Hapus suka' : 'Suka'}
         >
-          <motion.span
-            animate={liked ? { scale: [1, 1.3, 1] } : { scale: 1 }}
-            transition={{ duration: 0.3 }}
-          >
-            <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} />
-          </motion.span>
+          <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} />
           <span>{likes > 0 ? likes : 'Suka'}</span>
         </button>
 
         {/* Comment button — opens floating panel */}
         <button
           onClick={handleCommentClick}
-          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-all active:scale-95"
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-colors"
           aria-label={`Lihat ${commentCount} komentar`}
         >
           <MessageCircle className="h-3.5 w-3.5" />
           <span>{commentCount > 0 ? commentCount : 'Komentar'}</span>
         </button>
 
-        {/* Share button */}
+        {/* Share button — native share sheet (bawaan HP) */}
         <button
           onClick={handleShare}
-          disabled={sharing}
-          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-all active:scale-95 ml-auto disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-colors ml-auto"
           aria-label="Bagikan"
         >
           <Share2 className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{sharing ? 'Membuka...' : 'Bagikan'}</span>
+          <span className="hidden sm:inline">Bagikan</span>
         </button>
       </div>
-
-      {/* Share options dropdown */}
-      <AnimatePresence>
-        {showShare && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="absolute bottom-full right-0 mb-2 bg-[#ffffff] rounded-xl shadow-premium-lg border border-[#e4e2de] p-2 z-20 min-w-[200px]"
-          >
-            <button onClick={() => setShowShare(false)} className="absolute top-1 right-1 text-[#404944]/50 hover:text-[#003527]" aria-label="Tutup">
-              <X className="h-3 w-3" />
-            </button>
-            <div className="space-y-1 pt-4">
-              {/* WhatsApp — includes article title + image URL + page URL */}
-              <a href={waUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-[#f5f3ef] text-xs text-[#404944] transition-colors">
-                <WhatsApp className="h-4 w-4 text-[#064e3b]" /> WhatsApp
-              </a>
-              {/* Facebook — crawls shareUrl for og:image */}
-              <a href={fbUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-[#f5f3ef] text-xs text-[#404944] transition-colors">
-                <Facebook className="h-4 w-4 text-[#003527]" /> Facebook
-              </a>
-              {/* Copy link */}
-              <button onClick={copyUrl} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-[#f5f3ef] text-xs text-[#404944] transition-colors">
-                <Link2 className="h-4 w-4 text-[#895033]" /> {copied ? 'Tersalin!' : 'Salin Link'}
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }
