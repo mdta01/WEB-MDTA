@@ -2,6 +2,9 @@
 
 const STORAGE_KEY = 'mdta_notif_last_seen'
 const PERMISSION_DISMISSED_KEY = 'mdta_notif_dismissed'
+const DISMISSED_TIMESTAMP_KEY = 'mdta_notif_dismissed_at'
+// Re-show prompt after 7 days if user dismissed it (they might change their mind)
+const DISMISS_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000
 
 export type NotifPermission = 'default' | 'granted' | 'denied' | 'unsupported'
 
@@ -22,12 +25,26 @@ export async function requestNotifPermission(): Promise<NotifPermission> {
 
 export function isNotifDismissed(): boolean {
   if (typeof window === 'undefined') return false
-  return localStorage.getItem(PERMISSION_DISMISSED_KEY) === '1'
+  const dismissed = localStorage.getItem(PERMISSION_DISMISSED_KEY) === '1'
+  if (!dismissed) return false
+  // Check if dismiss has expired (7 days)
+  const dismissedAt = localStorage.getItem(DISMISSED_TIMESTAMP_KEY)
+  if (dismissedAt) {
+    const elapsed = Date.now() - parseInt(dismissedAt, 10)
+    if (elapsed > DISMISS_EXPIRY_MS) {
+      // Expired — clear dismiss state, allow re-showing
+      localStorage.removeItem(PERMISSION_DISMISSED_KEY)
+      localStorage.removeItem(DISMISSED_TIMESTAMP_KEY)
+      return false
+    }
+  }
+  return true
 }
 
 export function dismissNotifPrompt(): void {
   if (typeof window === 'undefined') return
   localStorage.setItem(PERMISSION_DISMISSED_KEY, '1')
+  localStorage.setItem(DISMISSED_TIMESTAMP_KEY, Date.now().toString())
 }
 
 export function getLastSeenTimestamp(): string | null {

@@ -141,7 +141,7 @@ export default function Header() {
                 size="icon"
                 onClick={handleSearch}
                 aria-label="Cari"
-                className="text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] hover:scale-110 h-9 w-9 rounded-full transition-all duration-300"
+                className="text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] hover:scale-110 min-h-[44px] min-w-[44px] rounded-full transition-all duration-300"
               >
                 <Search className="h-4 w-4" />
               </Button>
@@ -277,8 +277,10 @@ export default function Header() {
       {/* Top gold accent */}
       <div className="h-0.5 bg-gradient-to-r from-transparent via-[#cca72f]/60 to-transparent" />
 
-      <div className="grid grid-cols-5 h-14">
-        {/* 5 quick nav items */}
+      {/* Bottom nav — min height 56px for touch (Material Design standard).
+          Label only shown on active item to reduce visual clutter.
+          Inactive items show icon only (cleaner, less cramped on small screens). */}
+      <div className="grid grid-cols-5 min-h-[56px]">
         {[
           { label: 'Beranda', page: 'beranda' as PageSection, icon: Home },
           { label: 'Berita', page: 'berita' as PageSection, icon: Newspaper },
@@ -299,19 +301,24 @@ export default function Header() {
                   setMobileOpen(true)
                 }
               }}
-              className={`flex flex-col items-center justify-center gap-0.5 transition-colors relative ${
+              className={`flex flex-col items-center justify-center gap-0.5 transition-colors relative min-h-[48px] ${
                 isActive
                   ? 'text-[#003527]'
                   : 'text-[#404944] hover:text-[#003527]'
               }`}
               aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
             >
               {/* Active indicator dot */}
               {isActive && (
-                <span className="absolute top-0.5 w-1 h-1 rounded-full bg-[#cca72f]" aria-hidden />
+                <span className="absolute top-1 w-1 h-1 rounded-full bg-[#cca72f]" aria-hidden />
               )}
-              <Icon className={`h-4 w-4 ${isActive ? 'text-[#003527]' : 'text-[#404944]/80'}`} />
-              <span className="text-[9px] font-medium leading-none">{item.label}</span>
+              <Icon className={`h-5 w-5 ${isActive ? 'text-[#003527]' : 'text-[#404944]/80'}`} />
+              {/* Label only on active item — reduces clutter on small screens.
+                  Inactive items: icon only (cleaner, easier to scan). */}
+              {isActive && (
+                <span className="text-[10px] font-semibold leading-none">{item.label}</span>
+              )}
             </button>
           )
         })}

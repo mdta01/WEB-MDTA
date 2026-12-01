@@ -49,11 +49,13 @@ export function NotificationPermission() {
     return () => window.removeEventListener('focus', sync)
   }, [])
 
-  // Show floating prompt after 3s delay (don't annoy user immediately)
+  // Show floating prompt after 15s delay — don't annoy user immediately.
+  // 15s gives user time to read hero + scroll a bit before being asked.
+  // Previous 3s was too aggressive (popup appeared before user finished reading hero).
   useEffect(() => {
     if (permission === 'granted' || permission === 'unsupported') return
     if (dismissed) return
-    const timer = setTimeout(() => setShowPrompt(true), 3000)
+    const timer = setTimeout(() => setShowPrompt(true), 15000)
     return () => clearTimeout(timer)
   }, [permission, dismissed])
 

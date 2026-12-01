@@ -151,12 +151,12 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
 
   return (
     <div className="relative">
-      {/* Action bar — minimal, no distracting effects */}
-      <div className="flex items-center gap-1.5 sm:gap-2 mt-3 pt-3 border-t border-[#e4e2de]">
+      {/* Action bar — touch targets min 44px height (Apple HIG standard) */}
+      <div className="flex items-center gap-2 sm:gap-3 mt-3 pt-3 border-t border-[#e4e2de]">
         {/* Like button — optimistic update for instant feedback */}
         <button
           onClick={handleLike}
-          className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-lg text-xs font-medium transition-colors ${
             liked
               ? 'bg-[#ba1a1a]/10 text-[#ba1a1a]'
               : 'bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8'
@@ -164,27 +164,27 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
           aria-pressed={liked}
           aria-label={liked ? 'Hapus suka' : 'Suka'}
         >
-          <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} />
+          <Heart className={`h-4 w-4 ${liked ? 'fill-current' : ''}`} />
           <span>{likes > 0 ? likes : 'Suka'}</span>
         </button>
 
         {/* Comment button — opens floating panel */}
         <button
           onClick={handleCommentClick}
-          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-colors"
           aria-label={`Lihat ${commentCount} komentar`}
         >
-          <MessageCircle className="h-3.5 w-3.5" />
+          <MessageCircle className="h-4 w-4" />
           <span>{commentCount > 0 ? commentCount : 'Komentar'}</span>
         </button>
 
         {/* Share button — native share sheet (bawaan HP) */}
         <button
           onClick={handleShare}
-          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-colors ml-auto"
+          className="inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-colors ml-auto"
           aria-label="Bagikan"
         >
-          <Share2 className="h-3.5 w-3.5" />
+          <Share2 className="h-4 w-4" />
           <span className="hidden sm:inline">Bagikan</span>
         </button>
       </div>
