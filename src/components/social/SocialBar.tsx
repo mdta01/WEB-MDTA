@@ -166,15 +166,15 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
 
   return (
     <div className="relative">
-      {/* Action bar — touch targets min 44px height (Apple HIG standard) */}
+      {/* Action bar — minimal, no transitions, no rounded (clean, instant) */}
       <div className="flex items-center gap-2 sm:gap-3 mt-3 pt-3 border-t border-[#e4e2de]">
         {/* Like button — optimistic update for instant feedback */}
         <button
           onClick={handleLike}
-          className={`inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-lg text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-md text-xs font-medium ${
             liked
               ? 'bg-[#ba1a1a]/10 text-[#ba1a1a]'
-              : 'bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8'
+              : 'bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/10'
           }`}
           aria-pressed={liked}
           aria-label={liked ? 'Hapus suka' : 'Suka'}
@@ -186,7 +186,7 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
         {/* Comment button — opens floating panel */}
         <button
           onClick={handleCommentClick}
-          className="inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-md text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/10"
           aria-label={`Lihat ${commentCount} komentar`}
         >
           <MessageCircle className="h-4 w-4" />
@@ -196,7 +196,7 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
         {/* Share button — native share sheet (bawaan HP) */}
         <button
           onClick={handleShare}
-          className="inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-lg text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/8 transition-colors ml-auto"
+          className="inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-md text-xs font-medium bg-[#f5f3ef] text-[#404944] hover:bg-[#064e3b]/10 ml-auto"
           aria-label="Bagikan"
         >
           <Share2 className="h-4 w-4" />

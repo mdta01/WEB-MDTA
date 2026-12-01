@@ -84,6 +84,18 @@ export function MarkdownRenderer({ content, className }: MarkdownRendererProps) 
           ),
           strong: ({ children }) => <strong className="font-bold text-[#003527]">{children}</strong>,
           em: ({ children }) => <em className="italic">{children}</em>,
+          // Images inside markdown content — render with proper spacing so
+          // they DON'T overlap with text. Previously, default <img> had no
+          // margin/break styling, causing images to overlap paragraphs.
+          img: ({ src, alt }) => (
+            <img
+              src={typeof src === 'string' ? src : ''}
+              alt={alt || ''}
+              loading="lazy"
+              decoding="async"
+              className="my-4 rounded-lg max-w-full h-auto object-cover border border-[#e4e2de]"
+            />
+          ),
           hr: () => <hr className="my-4 border-[#e4e2de]" />,
           code: ({ children }) => (
             <code className="bg-[#f5f3ef] text-[#895033] px-1.5 py-0.5 rounded text-xs md:text-sm font-mono break-all">

@@ -697,12 +697,18 @@ export default function BerandaSection() {
                         <SmartImage
                           src={pickImage(getSetting('madrasah_principal_photo'), '/images/kepala-madrasah.webp')}
                           fallbackSrc="/images/kepala-madrasah.webp"
-                          blurDataURL={LQIP['kepala-madrasah']}
                           alt="Kepala Madrasah"
                           fill
                           className="object-cover"
                           loading="lazy"
                           fetchPriority="auto"
+                          // noFade=true disables BOTH:
+                          // 1. LQIP blur placeholder (which is from default /images/kepala-madrasah.webp
+                          //    — a DIFFERENT person than the actual Cloudinary photo)
+                          // 2. Fade-in animation (instant display)
+                          // This prevents the "blurry wrong photo" flash on refresh.
+                          noFade
+                          optimize={false}
                         />
                       )}
                     </div>
