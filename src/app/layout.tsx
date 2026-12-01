@@ -223,6 +223,23 @@ export default async function RootLayout({
         <Toaster richColors position="top-center" />
         <NotificationManager />
         <SpeedInsights />
+        {/* PWA Service Worker — offline experience (#12).
+            Caches app shell + images + API responses so users can browse
+            previously visited pages offline. Registered after page load
+            so it doesn't block initial render. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+            window.addEventListener('load', function() {
+              navigator.serviceWorker.register('/sw-pwa.js')
+                .then(function(reg) {
+                  console.log('[PWA] Service Worker registered:', reg.scope);
+                })
+                .catch(function(err) {
+                  console.warn('[PWA] Service Worker registration failed:', err);
+                });
+            });
+          }
+        `}} />
       </body>
     </html>
   );

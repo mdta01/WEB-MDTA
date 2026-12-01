@@ -1,7 +1,7 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState, useEffect, Suspense, lazy, useSyncExternalStore } from 'react'
+import { useState, useEffect, useCallback, Suspense, lazy, useSyncExternalStore } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import { useAppStore } from '@/store/useAppStore'
 import Header from '@/components/layout/Header'
@@ -61,7 +61,30 @@ function SectionLoading() {
 }
 
 function SectionRenderer() {
-  const { currentPage } = useAppStore()
+  const { currentPage, setCurrentPage } = useAppStore()
+
+  // Section order for swipe navigation — matches nav menu order.
+  // Swipe left → next section, swipe right → previous section.
+  const sectionOrder = [
+    'beranda', 'profil', 'program', 'kelembagaan',
+    'berita', 'pengumuman', 'prestasi', 'galeri', 'dakwah',
+    'ppdb', 'wali-santri', 'alumni', 'faq', 'download', 'kontak',
+  ] as const
+
+  const handleSwipe = useCallback((direction: 'left' | 'right') => {
+    const currentIdx = sectionOrder.indexOf(currentPage as typeof sectionOrder[number])
+    if (currentIdx === -1) return
+
+    if (direction === 'left' && currentIdx < sectionOrder.length - 1) {
+      // Swipe left → next section
+      setCurrentPage(sectionOrder[currentIdx + 1])
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } else if (direction === 'right' && currentIdx > 0) {
+      // Swipe right → previous section
+      setCurrentPage(sectionOrder[currentIdx - 1])
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }, [currentPage, setCurrentPage])
 
   const sections: Record<string, React.ReactNode> = {
     beranda: <BerandaSection />,
@@ -90,6 +113,23 @@ function SectionRenderer() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
+        // Swipe navigation — drag left/right to change section.
+        // Only enabled on mobile (lg:hidden container would conflict on desktop).
+        // drag="x" with dragConstraints={0} snaps back after drag.
+        // dragElastic=0.2 = subtle resistance, not too sensitive.
+        // Threshold: 80px horizontal drag triggers section change.
+        className="swipe-nav-container"
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.15}
+        onDragEnd={(_, info) => {
+          const SWIPE_THRESHOLD = 80
+          if (info.offset.x < -SWIPE_THRESHOLD) {
+            handleSwipe('left')
+          } else if (info.offset.x > SWIPE_THRESHOLD) {
+            handleSwipe('right')
+          }
+        }}
       >
         <Suspense fallback={<SectionLoading />}>
           {sections[currentPage] || <BerandaSection />}

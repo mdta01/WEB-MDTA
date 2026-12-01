@@ -682,3 +682,36 @@ textarea:focus,
 select:focus {
   scroll-margin-bottom: 100px;
 }
+
+/* ===== Pull-to-Refresh Prevention (#8) =====
+   Mobile browsers (especially Chrome on Android) have a native pull-to-refresh
+   behavior that reloads the page when user swipes down at the top.
+   This is disruptive for SPAs — user loses their scroll position and
+   the app re-mounts from scratch.
+
+   `overscroll-behavior-y: contain` prevents the browser from intercepting
+   the pull-down gesture. Combined with `overflow-y: auto` on the scroll
+   container, the app handles its own scrolling without triggering refresh.
+
+   Applied to html + body so it works on all pages. */
+html {
+  overscroll-behavior-y: contain;
+}
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* Also prevent horizontal overscroll (rubber-banding on iOS) */
+html, body {
+  overscroll-behavior-x: none;
+}
+
+/* ===== Swipe Navigation (#9) =====
+   The main content area gets a touch-action that allows horizontal panning
+   for section navigation. The actual swipe logic is handled by framer-motion
+   drag in SectionRenderer.
+   `touch-action: pan-y` lets vertical scroll work normally while
+   horizontal swipes are captured by the drag handler. */
+.swipe-nav-container {
+  touch-action: pan-y;
+}
