@@ -254,7 +254,7 @@ export function NotificationPermission() {
                 <Button
                   onClick={handleEnable}
                   disabled={requesting || permission === 'denied'}
-                  className="flex-1 bg-[#003527] hover:bg-[#003527] text-white text-sm h-9"
+                  className="flex-1 bg-[#003527] hover:bg-[#003527] text-white text-sm min-h-[44px]"
                   size="sm"
                 >
                   {requesting ? (
@@ -278,7 +278,7 @@ export function NotificationPermission() {
                   onClick={handleDismiss}
                   variant="outline"
                   size="sm"
-                  className="text-[#404944] h-9"
+                  className="text-[#404944] min-h-[44px]"
                 >
                   Nanti
                 </Button>

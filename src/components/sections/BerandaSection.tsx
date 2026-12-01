@@ -827,7 +827,7 @@ export default function BerandaSection() {
           <Button
             variant="ghost"
             onClick={() => { setCurrentPage('berita'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-            className="text-[#003527] hover:text-[#064e3b] hover:gap-2 transition-all rounded-full shrink-0"
+            className="text-[#003527] hover:text-[#064e3b] hover:gap-2 transition-all rounded-full shrink-0 min-h-[44px]"
           >
             Selengkapnya <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
@@ -963,7 +963,7 @@ export default function BerandaSection() {
           <Button
             variant="ghost"
             onClick={() => { setCurrentPage('dakwah'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-            className="text-[#003527] hover:text-[#064e3b] hover:gap-2 transition-all rounded-full shrink-0"
+            className="text-[#003527] hover:text-[#064e3b] hover:gap-2 transition-all rounded-full shrink-0 min-h-[44px]"
           >
             Selengkapnya <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
@@ -1348,7 +1348,7 @@ export default function BerandaSection() {
                   </div>
                   {testimonials.length > 1 && (
                     <div className="flex justify-center gap-2 mt-6">
-                      <Button variant="outline" size="icon" aria-label="Testimonial sebelumnya" onClick={prevTestimonial} className="h-8 w-8">
+                      <Button variant="outline" size="icon" aria-label="Testimonial sebelumnya" onClick={prevTestimonial} className="min-h-[44px] min-w-[44px]">
                         <ChevronLeft className="h-4 w-4" />
                       </Button>
                       <div className="flex items-center gap-1">
@@ -1362,7 +1362,7 @@ export default function BerandaSection() {
                           />
                         ))}
                       </div>
-                      <Button variant="outline" size="icon" aria-label="Testimonial berikutnya" onClick={nextTestimonial} className="h-8 w-8">
+                      <Button variant="outline" size="icon" aria-label="Testimonial berikutnya" onClick={nextTestimonial} className="min-h-[44px] min-w-[44px]">
                         <ChevronRight className="h-4 w-4" />
                       </Button>
                     </div>
