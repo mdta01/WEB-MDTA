@@ -635,3 +635,50 @@ body:has(.fab-bell-prompt) .fab-wa {
 .overflow-x-auto, .overflow-y-auto, .overflow-auto {
   -webkit-overflow-scrolling: touch;
 }
+
+/* ===== Lightbox touch gestures — prevent browser interference =====
+   Allows pan-x/pan-y (for framer-motion drag) and pinch-zoom (let users
+   zoom the photo natively), but blocks other default browser gestures
+   (double-tap zoom, etc.) so swipe navigation feels smooth and native. */
+.lightbox-image-container {
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+/* ===== Dialog content — smooth scroll + prevent body scroll lock issues =====
+   -webkit-overflow-scrolling: touch gives iOS Safari momentum scrolling inside
+   the dialog content area ( Radix DialogContent wraps the rendered content). */
+[data-radix-dialog-content] {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ===== Mobile form UX fixes ===== */
+
+/* Prevent iOS Safari auto-zoom on input focus.
+   iOS Safari automatically zooms the viewport when an input is focused
+   if its computed font-size is < 16px. Forcing 16px on mobile prevents
+   the jarring zoom behavior on PPDB form and other inputs site-wide.
+   Desktop is unaffected (rule scoped to max-width: 768px). */
+@media (max-width: 768px) {
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  input[type="date"],
+  input[type="url"],
+  input[type="password"],
+  input[type="search"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* Auto-scroll input into view when focused (prevents mobile keyboard covering form).
+   `scroll-margin-bottom` reserves space below the focused element so the
+   browser's native focus-scrolling keeps the input above the on-screen keyboard.
+   Works with the browser's built-in focus management — no JavaScript needed. */
+input:focus,
+textarea:focus,
+select:focus {
+  scroll-margin-bottom: 100px;
+}

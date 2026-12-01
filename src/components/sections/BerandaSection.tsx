@@ -340,7 +340,7 @@ function HeroContent({ getSetting, typedDescription, typingDone, setCurrentPage 
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7 }}
-      className="max-w-xl"
+      className="max-w-xs sm:max-w-xl"
     >
       {/* Bismillah badge — glassmorphism */}
       <motion.div
@@ -402,7 +402,7 @@ function HeroContent({ getSetting, typedDescription, typingDone, setCurrentPage 
       <div className="w-16 h-0.5 bg-gradient-to-r from-[#cca72f] to-transparent mb-6" />
 
       {/* Description */}
-      <p className="text-white/90 text-sm md:text-base mb-8 md:mb-10 max-w-lg leading-relaxed"
+      <p className="text-white/90 text-xs sm:text-sm md:text-base mb-8 md:mb-10 max-w-lg leading-relaxed"
         style={{ textShadow: '0 1px 8px rgba(0,0,0,0.5)' }}>
         <span>{typedDescription}</span>
         <span
@@ -423,7 +423,7 @@ function HeroContent({ getSetting, typedDescription, typingDone, setCurrentPage 
         >
           <RippleButton
             onClick={() => { setCurrentPage('ppdb'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-            className="bg-[#cca72f] hover:bg-[#ffe088] text-[#003527] font-bold px-7 shadow-lg shadow-[#cca72f]/30 hover:shadow-[#cca72f]/50 hover:scale-105 transition-all rounded-xl"
+            className="bg-[#cca72f] hover:bg-[#ffe088] text-[#003527] font-bold px-5 sm:px-7 shadow-lg shadow-[#cca72f]/30 hover:shadow-[#cca72f]/50 hover:scale-105 transition-all rounded-xl"
             size="lg"
           >
             Daftar PPDB
@@ -437,7 +437,7 @@ function HeroContent({ getSetting, typedDescription, typingDone, setCurrentPage 
         >
           <RippleButton
             onClick={() => { setCurrentPage('profil'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-            className="bg-white/10 hover:bg-white/20 text-white font-semibold px-7 backdrop-blur-sm hover:scale-105 transition-all rounded-xl"
+            className="bg-white/10 hover:bg-white/20 text-white font-semibold px-5 sm:px-7 backdrop-blur-sm hover:scale-105 transition-all rounded-xl"
             size="lg"
           >
             Tentang Kami
@@ -547,7 +547,7 @@ export default function BerandaSection() {
           before the real Cloudinary URL loads from the Neon DB settings. */}
       <section className="relative overflow-hidden bg-[#003527]">
         {/* Mobile: full-bg image + heavy overlay (text readable, image subtle) */}
-        <div className="lg:hidden relative h-[480px] overflow-hidden">
+        <div className="lg:hidden relative h-[560px] overflow-hidden">
           {settingsLoading ? (
             // Skeleton — solid emerald with premium shimmer (matches hero bg)
             <div className="absolute inset-0 bg-[#064e3b] skeleton-premium" aria-hidden />
@@ -575,7 +575,7 @@ export default function BerandaSection() {
           />
           <div className="absolute inset-0 kraton-pattern opacity-[0.04] pointer-events-none" aria-hidden />
           {/* Text content — top-aligned, no empty space */}
-          <div className="absolute inset-0 flex items-start pt-8">
+          <div className="absolute inset-0 flex items-start pt-6">
             <div className="w-full px-4 py-4 relative z-10">
               <HeroContent
                 getSetting={getSetting}
@@ -909,7 +909,10 @@ export default function BerandaSection() {
 
         {/* News Detail Dialog */}
         <Dialog open={!!selectedNews} onOpenChange={() => setSelectedNews(null)}>
-          <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" showCloseButton={false}>
+          <DialogContent
+            className="max-w-2xl max-h-[85vh] overflow-y-auto sm:rounded-2xl max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none]"
+            showCloseButton={false}
+          >
             <DialogClose asChild>
               <Button variant="ghost" size="icon" aria-label="Tutup" className="absolute right-4 top-4 z-10">
                 <X className="h-4 w-4" />
@@ -943,7 +946,10 @@ export default function BerandaSection() {
                   </div>
                 )}
                 <div className="mt-4">
-                  <MarkdownRenderer content={selectedNews.content} />
+                  <MarkdownRenderer
+                    content={selectedNews.content}
+                    className="[&_p]:text-base [&_ul]:text-base [&_ol]:text-base [&_blockquote]:text-base"
+                  />
                 </div>
               </>
             )}
@@ -1065,7 +1071,10 @@ export default function BerandaSection() {
 
         {/* Dakwah Detail Dialog */}
         <Dialog open={!!selectedDakwah} onOpenChange={() => setSelectedDakwah(null)}>
-          <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" showCloseButton={false}>
+          <DialogContent
+            className="max-w-2xl max-h-[85vh] overflow-y-auto sm:rounded-2xl max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none]"
+            showCloseButton={false}
+          >
             <DialogClose asChild>
               <Button variant="ghost" size="icon" aria-label="Tutup" className="absolute right-4 top-4 z-10">
                 <X className="h-4 w-4" />
@@ -1110,7 +1119,10 @@ export default function BerandaSection() {
                   </div>
                 )}
                 <div className="mt-4">
-                  <MarkdownRenderer content={selectedDakwah.content} />
+                  <MarkdownRenderer
+                    content={selectedDakwah.content}
+                    className="[&_p]:text-base [&_ul]:text-base [&_ol]:text-base [&_blockquote]:text-base"
+                  />
                 </div>
               </>
             )}

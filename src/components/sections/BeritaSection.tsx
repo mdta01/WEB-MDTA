@@ -255,7 +255,10 @@ export default function BeritaSection() {
 
       {/* News Detail Dialog */}
       <Dialog open={!!selectedNews} onOpenChange={() => setSelectedNews(null)}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto" showCloseButton={false}>
+        <DialogContent
+          className="max-w-2xl max-h-[80vh] overflow-y-auto sm:rounded-2xl max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none]"
+          showCloseButton={false}
+        >
           <DialogClose asChild>
             <Button variant="ghost" size="icon" aria-label="Tutup" className="absolute right-4 top-4 z-10">
               <X className="h-4 w-4" />
@@ -290,7 +293,10 @@ export default function BeritaSection() {
                 </div>
               )}
               <div className="mt-4">
-                <MarkdownRenderer content={selectedNews.content} />
+                <MarkdownRenderer
+                  content={selectedNews.content}
+                  className="[&_p]:text-base [&_ul]:text-base [&_ol]:text-base [&_blockquote]:text-base"
+                />
               </div>
             </>
           )}

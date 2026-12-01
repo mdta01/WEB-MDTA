@@ -535,6 +535,8 @@ function Step2DataOrangTua({
           <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#404944]" />
           <Input
             type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             value={formData.parentPhone}
             onChange={(e) => updateField('parentPhone', e.target.value)}
             placeholder="08xxxxxxxxxx"

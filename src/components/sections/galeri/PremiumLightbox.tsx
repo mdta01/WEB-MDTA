@@ -289,7 +289,7 @@ export function PremiumLightbox({ items, index, onClose, onNavigate }: PremiumLi
             dragConstraints={isZoomed
               ? { left: -300, right: 300, top: -300, bottom: 300 }
               : { left: 0, right: 0 }}
-            dragElastic={0.4}
+            dragElastic={0.3}
             onDragStart={() => { draggedRef.current = true }}
             onDragEnd={handleDragEnd}
             onClick={() => {
@@ -306,7 +306,7 @@ export function PremiumLightbox({ items, index, onClose, onNavigate }: PremiumLi
                 lastTapRef.current = now
               }
             }}
-            className="relative select-none"
+            className="relative select-none lightbox-image-container"
             style={{ cursor: isZoomed ? 'grab' : 'zoom-in' }}
           >
             {isVideo ? (
@@ -432,7 +432,7 @@ export function PremiumLightbox({ items, index, onClose, onNavigate }: PremiumLi
                     setDirection(i > index ? 1 : -1)
                     onNavigate(i)
                   }}
-                  className={`relative shrink-0 w-16 h-12 sm:w-20 sm:h-14 rounded-md overflow-hidden transition-all ${
+                  className={`relative shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-md overflow-hidden transition-all ${
                     i === index
                       ? 'ring-2 ring-[#cca72f] ring-offset-2 ring-offset-black opacity-100'
                       : 'opacity-50 hover:opacity-90 ring-1 ring-white/10'
