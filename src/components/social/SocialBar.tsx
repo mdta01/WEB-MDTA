@@ -94,27 +94,27 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
   }
 
   // ============ Share with image ============
-  // Build share URL that points to the website with the article section.
-  // For WhatsApp/Facebook: the URL is included in the share text.
-  // WhatsApp crawls the URL for og:image meta tags to show preview.
-  // We use the /api/og endpoint which generates a dynamic OG image with
-  // the article title overlaid on the hero image.
+  // CRITICAL: WhatsApp/Facebook crawlers fetch the og:image meta tag from the
+  // shared URL to generate the link preview (thumbnail image).
+  //
+  // For this to work, the share URL must be UNIQUE per article (not generic
+  // ?page=berita), so each article has its own og:image meta tag.
+  //
+  // We use: /berita/<id> or /dakwah/<id> as the share URL.
+  // These routes are server-rendered with article-specific og:image meta tags.
+  //
+  // If the article has an image, that image URL is used as og:image.
+  // If no image, fallback to /api/og dynamic OG image generator.
   const shareUrl = typeof window !== 'undefined'
-    ? window.location.origin + `/?page=${itemType === 'news' ? 'berita' : 'dakwah'}`
+    ? `${window.location.origin}/${itemType === 'news' ? 'berita' : 'dakwah'}/${itemId}`
     : ''
 
-  // OG image URL — Cloudinary text overlay with article title.
-  // This is what WhatsApp/Facebook will show as the preview image.
-  const ogImageUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/api/og?title=${encodeURIComponent(itemTitle)}&type=${itemType}`
-    : ''
-
-  // WhatsApp share text — includes title + URL.
-  // WhatsApp will crawl the URL for og:image/og:title to show preview.
-  // We also include the article image URL directly in the text as fallback.
-  const whatsappText = itemImage
-    ? `${itemTitle}\n\n${itemImage}\n\nBaca selengkapnya: ${shareUrl}`
-    : `${itemTitle}\n\nBaca selengkapnya: ${shareUrl}`
+  // WhatsApp share text — title + article URL.
+  // WhatsApp crawler will fetch the URL for og:image preview.
+  // We DON'T include the raw image URL in the text body (that shows as ugly
+  // link text). Instead, the og:image meta tag on the article page provides
+  // the preview image automatically.
+  const whatsappText = `${itemTitle}\n\n${shareUrl}`
   const waUrl = `https://wa.me/?text=${encodeURIComponent(whatsappText)}`
 
   // Facebook share — Facebook crawls the URL for og:image/og:title
