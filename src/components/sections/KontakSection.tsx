@@ -93,8 +93,9 @@ export default function KontakSection() {
         align="center"
       />
 
-      {/* Contact Info Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Contact Info Cards — 1 col on mobile so the long email/phone text
+          has room to breathe; 2 cols at sm+, 4 cols at md+. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {contactInfo.map((info, idx) => (
           <motion.div
             key={info.title}
@@ -109,7 +110,7 @@ export default function KontakSection() {
                   <info.icon className="h-6 w-6 text-white" />
                 </div>
                 <h4 className="font-semibold text-[#003527] text-sm mb-1">{info.title}</h4>
-                <p className="text-[#404944] text-xs leading-relaxed">{info.content}</p>
+                <p className="text-[#404944] text-xs leading-relaxed break-words">{info.content}</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -126,7 +127,7 @@ export default function KontakSection() {
                 Kirim Pesan
               </h3>
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="c-name" className="text-sm">Nama *</Label>
                     <Input id="c-name" name="name" value={formData.name} onChange={handleChange} placeholder="Nama Anda" required className="rounded-xl focus-ring focus-visible:ring-[#cca72f]/30" />
@@ -136,7 +137,7 @@ export default function KontakSection() {
                     <Input id="c-email" name="email" type="email" value={formData.email} onChange={handleChange} placeholder="email@contoh.com" className="rounded-xl focus-ring focus-visible:ring-[#cca72f]/30" />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="c-phone" className="text-sm">No. HP</Label>
                     <Input id="c-phone" name="phone" type="tel" value={formData.phone} onChange={handleChange} placeholder="08xxxxxxxxxx" className="rounded-xl focus-ring focus-visible:ring-[#cca72f]/30" />

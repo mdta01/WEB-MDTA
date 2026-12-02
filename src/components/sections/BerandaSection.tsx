@@ -724,7 +724,7 @@ export default function BerandaSection() {
           transition={{ duration: 0.6 }}
         >
           <Card className="overflow-hidden border border-[#e4e2de] shadow-premium-lg wood-carved-shadow rounded-2xl bg-[#ffffff]">
-            <div className="grid md:grid-cols-3 gap-0">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-0">
               {/* LEFT — Photo panel with gold frame + name plate (formal, berwibawa) */}
               <div className="bg-gradient-to-br from-[#003527] to-[#064e3b] p-6 md:p-8 flex flex-col items-center justify-center text-white relative overflow-hidden">
                 {/* Kraton pattern overlay */}
@@ -890,7 +890,7 @@ export default function BerandaSection() {
           </Button>
         </div>
         {newsLoading ? (
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[1, 2, 3].map(i => (
               <Card key={i} className="overflow-hidden border-0">
                 <Skeleton className="h-48 w-full" />
@@ -903,7 +903,7 @@ export default function BerandaSection() {
             ))}
           </div>
         ) : news.length > 0 ? (
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {news.map((item: { id: string; title: string; excerpt?: string; content?: string; category: string; createdAt: string; image?: string }, idx: number) => (
               <TiltCard key={item.id} delay={idx * 0.1} maxTilt={5}>
                 <Card
@@ -1032,7 +1032,7 @@ export default function BerandaSection() {
           </Button>
         </div>
         {dakwahLoading ? (
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[1, 2, 3].map(i => (
               <Card key={i} className="overflow-hidden border-0">
                 <Skeleton className="h-32 w-full" />
@@ -1045,7 +1045,7 @@ export default function BerandaSection() {
             ))}
           </div>
         ) : dakwahList.length > 0 ? (
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {dakwahList.map((item: { id: string; title: string; content: string; category: string; author?: string; image?: string; videoUrl?: string; createdAt: string }, idx: number) => (
               <TiltCard key={item.id} delay={idx * 0.1} maxTilt={5}>
                 <Card
@@ -1452,7 +1452,7 @@ export default function BerandaSection() {
               title="Kegiatan Mendatang"
               align="center"
             />
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[1, 2, 3].map(i => (
                 <Card key={i} className="border border-[#e4e2de] shadow-premium rounded-2xl bg-[#ffffff]">
                   <CardContent className="p-6">
@@ -1478,7 +1478,7 @@ export default function BerandaSection() {
               title="Kegiatan Mendatang"
               align="center"
             />
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {events.map((event: { id: string; title: string; description?: string; date: string; location?: string }, idx: number) => (
                 <motion.div
                   key={event.id}

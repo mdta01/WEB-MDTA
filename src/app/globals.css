@@ -168,6 +168,13 @@
     max-width: 100%;
     height: auto;
   }
+  /* Ensure embeds never cause horizontal overflow.
+     `height: auto` is intentionally omitted — iframes/objects usually rely on
+     explicit height or min-height (e.g. the Kontak map iframe), and `auto`
+     would collapse them. We only clamp the width here. */
+  iframe, embed, object {
+    max-width: 100%;
+  }
   /* Long words/URLs break instead of overflowing */
   p, span, a, li {
     overflow-wrap: break-word;

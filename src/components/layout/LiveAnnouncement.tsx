@@ -33,22 +33,27 @@ export default function LiveAnnouncement() {
           <Megaphone className="h-3 w-3" />
           INFO
         </div>
-        <div className="overflow-hidden flex-1">
+        <div className="flex-1 pl-16">
           {/* Marquee — text duplicated 2x, translateX from 0 to -100% of one copy
-              so text scrolls fully before repeating. Duration scales with text length. */}
-          <div
-            className="whitespace-nowrap text-sm inline-block"
-            style={{
-              animation: `marquee-scroll ${duration}s linear infinite`,
-              paddingLeft: '1rem',
-            }}
-          >
-            <span>{announcementText}</span>
-            {/* Separator gap before duplicate */}
-            <span className="px-8" aria-hidden="true">•</span>
-            {/* Duplicate copy hidden from screen readers — purely visual,
-                exists only so the marquee can scroll seamlessly. */}
-            <span aria-hidden="true">{announcementText}</span>
+              so text scrolls fully before repeating. Duration scales with text length.
+              Outer `pl-16` reserves a 4rem gap so text never crowds under the
+              INFO badge; inner `overflow-hidden` clips the scrolling track at that
+              gap so characters can't bleed back into the badge area as they loop. */}
+          <div className="overflow-hidden">
+            <div
+              className="whitespace-nowrap text-sm inline-block"
+              style={{
+                animation: `marquee-scroll ${duration}s linear infinite`,
+                paddingLeft: '1rem',
+              }}
+            >
+              <span>{announcementText}</span>
+              {/* Separator gap before duplicate */}
+              <span className="px-8" aria-hidden="true">•</span>
+              {/* Duplicate copy hidden from screen readers — purely visual,
+                  exists only so the marquee can scroll seamlessly. */}
+              <span aria-hidden="true">{announcementText}</span>
+            </div>
           </div>
         </div>
       </div>
