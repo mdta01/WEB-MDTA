@@ -23,7 +23,7 @@ import { SocialBar } from '@/components/social/SocialBar'
 import { CalendarModal } from '@/components/sections/CalendarModal'
 import { MarkdownRenderer } from '@/components/sections/MarkdownRenderer'
 import { useAppStore } from '@/store/useAppStore'
-import { saveScrollForModal, clearModalFlag } from '@/store/useAppStore'
+import { saveScrollForModal } from '@/store/useAppStore'
 import { gregorianToHijri, hijriMonthNames, masehiMonthNames } from '@/lib/hijri'
 import { KratonSectionHeader, KratonDivider } from '@/components/kraton'
 
@@ -481,10 +481,12 @@ export default function BerandaSection() {
     }
   }
 
-  // Close news article + go back in history
+  // Close news article + go back in history.
+  // DO NOT call clearModalFlag() here — the popstate handler needs
+  // wasModalOpen=true to know this was a modal close (restore scroll),
+  // not a section navigation (scroll to top/hero).
   const closeNewsArticle = () => {
     setSelectedNews(null)
-    clearModalFlag()
     if (typeof window !== 'undefined' && window.history.state?.modal) {
       window.history.back()
     }
@@ -499,10 +501,10 @@ export default function BerandaSection() {
     }
   }
 
-  // Close dakwah article + go back in history
+  // Close dakwah article + go back in history.
+  // DO NOT call clearModalFlag() — same reason as closeNewsArticle.
   const closeDakwahArticle = () => {
     setSelectedDakwah(null)
-    clearModalFlag()
     if (typeof window !== 'undefined' && window.history.state?.modal) {
       window.history.back()
     }

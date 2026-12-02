@@ -15,7 +15,7 @@ import { KratonSectionHeader } from '@/components/kraton'
 import { MarkdownRenderer } from '@/components/sections/MarkdownRenderer'
 import { SocialBar } from '@/components/social/SocialBar'
 import { EmptyStateCard } from '@/components/ui/empty-state'
-import { saveScrollForModal, clearModalFlag } from '@/store/useAppStore'
+import { saveScrollForModal } from '@/store/useAppStore'
 
 const categoryTabs = [
   { value: 'artikel', label: 'Artikel', icon: FileText },
@@ -54,7 +54,6 @@ export default function DakwahSection() {
 
   const closeDakwahArticle = () => {
     setSelectedItem(null)
-    clearModalFlag()
     if (typeof window !== 'undefined' && window.history.state?.modal) {
       window.history.back()
     }
