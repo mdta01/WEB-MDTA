@@ -960,7 +960,7 @@ export default function BerandaSection() {
         {/* News Detail Dialog */}
         <Dialog open={!!selectedNews} onOpenChange={(open) => { if (!open) closeNewsArticle() }}>
           <DialogContent
-            className="max-w-2xl max-h-[85vh] overflow-y-auto sm:rounded-2xl max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none]"
+            className="max-w-2xl max-h-[85vh] overflow-y-auto sm:rounded-2xl p-6 sm:p-8 max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none] max-sm:p-5"
             showCloseButton={false}
           >
             <DialogClose asChild>
@@ -970,10 +970,10 @@ export default function BerandaSection() {
             </DialogClose>
             {selectedNews && (
               <>
-                <DialogTitle className="text-xl font-bold text-[#003527] pr-8">
+                <DialogTitle className="text-xl font-bold text-[#003527] pr-10 leading-tight">
                   {selectedNews.title}
                 </DialogTitle>
-                <div className="flex items-center gap-3 mt-2">
+                <div className="flex flex-wrap items-center gap-2 mt-2">
                   <Badge className="bg-[#cca72f]/20 text-[#895033]">
                     {selectedNews.category}
                   </Badge>
@@ -1122,7 +1122,7 @@ export default function BerandaSection() {
         {/* Dakwah Detail Dialog */}
         <Dialog open={!!selectedDakwah} onOpenChange={(open) => { if (!open) closeDakwahArticle() }}>
           <DialogContent
-            className="max-w-2xl max-h-[85vh] overflow-y-auto sm:rounded-2xl max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none]"
+            className="max-w-2xl max-h-[85vh] overflow-y-auto sm:rounded-2xl p-6 sm:p-8 max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none] max-sm:p-5"
             showCloseButton={false}
           >
             <DialogClose asChild>
@@ -1132,10 +1132,10 @@ export default function BerandaSection() {
             </DialogClose>
             {selectedDakwah && (
               <>
-                <DialogTitle className="text-xl font-bold text-[#003527] pr-8">
+                <DialogTitle className="text-xl font-bold text-[#003527] pr-10 leading-tight">
                   {selectedDakwah.title}
                 </DialogTitle>
-                <div className="flex items-center gap-3 mt-2">
+                <div className="flex flex-wrap items-center gap-2 mt-2">
                   <Badge className="bg-[#cca72f]/20 text-[#895033] capitalize">
                     {selectedDakwah.category}
                   </Badge>
