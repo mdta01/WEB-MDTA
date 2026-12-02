@@ -13,6 +13,7 @@ import { SmartImage } from '@/components/ui/smart-image'
 import { MarkdownRenderer } from '@/components/sections/MarkdownRenderer'
 import { KratonSectionHeader } from '@/components/kraton'
 import { SocialBar } from '@/components/social/SocialBar'
+import { saveScrollForModal, clearModalFlag } from '@/store/useAppStore'
 
 const categories = [
   { value: '', label: 'Semua' },
@@ -48,6 +49,7 @@ export default function BeritaSection() {
   }, [])
 
   const openNewsArticle = (item: typeof selectedNews) => {
+    saveScrollForModal() // Save scroll position — restored on back
     setSelectedNews(item)
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'news', id: item?.id }, '')
@@ -56,6 +58,7 @@ export default function BeritaSection() {
 
   const closeNewsArticle = () => {
     setSelectedNews(null)
+    clearModalFlag()
     if (typeof window !== 'undefined' && window.history.state?.modal) {
       window.history.back()
     }

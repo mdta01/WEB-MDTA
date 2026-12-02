@@ -23,6 +23,7 @@ import { SocialBar } from '@/components/social/SocialBar'
 import { CalendarModal } from '@/components/sections/CalendarModal'
 import { MarkdownRenderer } from '@/components/sections/MarkdownRenderer'
 import { useAppStore } from '@/store/useAppStore'
+import { saveScrollForModal, clearModalFlag } from '@/store/useAppStore'
 import { gregorianToHijri, hijriMonthNames, masehiMonthNames } from '@/lib/hijri'
 import { KratonSectionHeader, KratonDivider } from '@/components/kraton'
 
@@ -473,6 +474,7 @@ export default function BerandaSection() {
 
   // Open news article + push history (so back button closes modal)
   const openNewsArticle = (item: typeof selectedNews) => {
+    saveScrollForModal() // Save scroll position — restored on back
     setSelectedNews(item)
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'news', id: item?.id }, '')
@@ -482,6 +484,7 @@ export default function BerandaSection() {
   // Close news article + go back in history
   const closeNewsArticle = () => {
     setSelectedNews(null)
+    clearModalFlag()
     if (typeof window !== 'undefined' && window.history.state?.modal) {
       window.history.back()
     }
@@ -489,6 +492,7 @@ export default function BerandaSection() {
 
   // Open dakwah article + push history
   const openDakwahArticle = (item: typeof selectedDakwah) => {
+    saveScrollForModal() // Save scroll position — restored on back
     setSelectedDakwah(item)
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'dakwah', id: item?.id }, '')
@@ -498,6 +502,7 @@ export default function BerandaSection() {
   // Close dakwah article + go back in history
   const closeDakwahArticle = () => {
     setSelectedDakwah(null)
+    clearModalFlag()
     if (typeof window !== 'undefined' && window.history.state?.modal) {
       window.history.back()
     }
