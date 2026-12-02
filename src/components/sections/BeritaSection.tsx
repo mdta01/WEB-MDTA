@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { BookOpen, Calendar, X, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -39,6 +39,27 @@ export default function BeritaSection() {
   const [selectedNews, setSelectedNews] = useState<{
     id: string; title: string; content: string; excerpt?: string; category: string; createdAt: string; image?: string
   } | null>(null)
+
+  // History management — back button closes modal instead of exiting web
+  useEffect(() => {
+    const handlePopstate = () => setSelectedNews(null)
+    window.addEventListener('popstate', handlePopstate)
+    return () => window.removeEventListener('popstate', handlePopstate)
+  }, [])
+
+  const openNewsArticle = (item: typeof selectedNews) => {
+    setSelectedNews(item)
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ modal: 'news', id: item?.id }, '')
+    }
+  }
+
+  const closeNewsArticle = () => {
+    setSelectedNews(null)
+    if (typeof window !== 'undefined' && window.history.state?.modal) {
+      window.history.back()
+    }
+  }
 
   const { data, isLoading } = useQuery({
     queryKey: ['news', selectedCategory],
@@ -130,11 +151,11 @@ export default function BeritaSection() {
                   role="button"
                   tabIndex={0}
                   className="overflow-hidden border border-[#e4e2de] shadow-premium wood-carved-shadow card-hover cursor-pointer focus-visible:ring-2 focus-visible:ring-[#cca72f]/40 focus-visible:outline-none group h-full flex flex-col rounded-2xl bg-[#ffffff] relative"
-                  onClick={() => setSelectedNews(item)}
+                  onClick={() => openNewsArticle(item)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      setSelectedNews(item)
+                      openNewsArticle(item)
                     }
                   }}
                 >
@@ -254,7 +275,7 @@ export default function BeritaSection() {
       )}
 
       {/* News Detail Dialog */}
-      <Dialog open={!!selectedNews} onOpenChange={() => setSelectedNews(null)}>
+      <Dialog open={!!selectedNews} onOpenChange={(open) => { if (!open) closeNewsArticle() }}>
         <DialogContent
           className="max-w-2xl max-h-[80vh] overflow-y-auto sm:rounded-2xl max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none]"
           showCloseButton={false}

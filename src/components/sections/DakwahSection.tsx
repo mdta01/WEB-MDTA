@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { BookOpen, Mic, BookHeart, FileText, X, User, Calendar, Play, Clock } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -35,6 +35,27 @@ export default function DakwahSection() {
   const [selectedItem, setSelectedItem] = useState<{
     id: string; title: string; content: string; category: string; author?: string; image?: string; videoUrl?: string; createdAt: string
   } | null>(null)
+
+  // History management — back button closes modal instead of exiting web
+  useEffect(() => {
+    const handlePopstate = () => setSelectedItem(null)
+    window.addEventListener('popstate', handlePopstate)
+    return () => window.removeEventListener('popstate', handlePopstate)
+  }, [])
+
+  const openDakwahArticle = (item: typeof selectedItem) => {
+    setSelectedItem(item)
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ modal: 'dakwah', id: item?.id }, '')
+    }
+  }
+
+  const closeDakwahArticle = () => {
+    setSelectedItem(null)
+    if (typeof window !== 'undefined' && window.history.state?.modal) {
+      window.history.back()
+    }
+  }
 
   const { data, isLoading } = useQuery({
     queryKey: ['dakwah', activeTab],
@@ -93,11 +114,11 @@ export default function DakwahSection() {
                   role="button"
                   tabIndex={0}
                   className="border border-[#e4e2de] shadow-premium wood-carved-shadow card-hover cursor-pointer focus-visible:ring-2 focus-visible:ring-[#cca72f]/40 focus-visible:outline-none group h-full overflow-hidden rounded-2xl bg-[#ffffff] relative"
-                  onClick={() => setSelectedItem(item)}
+                  onClick={() => openDakwahArticle(item)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      setSelectedItem(item)
+                      openDakwahArticle(item)
                     }
                   }}
                 >
@@ -176,7 +197,7 @@ export default function DakwahSection() {
       </Tabs>
 
       {/* Detail Dialog */}
-      <Dialog open={!!selectedItem} onOpenChange={() => setSelectedItem(null)}>
+      <Dialog open={!!selectedItem} onOpenChange={(open) => { if (!open) closeDakwahArticle() }}>
         <DialogContent
           className="max-w-2xl max-h-[80vh] overflow-y-auto sm:rounded-2xl max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none]"
           showCloseButton={false}

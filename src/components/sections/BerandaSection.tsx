@@ -459,6 +459,50 @@ export default function BerandaSection() {
   } | null>(null)
   const [calendarModal, setCalendarModal] = useState<{ open: boolean; type: 'masehi' | 'hijri' }>({ open: false, type: 'masehi' })
 
+  // History management for modals — when user opens a news/dakwah article,
+  // push a history state so the back button closes the modal (instead of
+  // exiting the web). When back is pressed, popstate fires → close modal.
+  useEffect(() => {
+    const handlePopstate = () => {
+      setSelectedNews(null)
+      setSelectedDakwah(null)
+    }
+    window.addEventListener('popstate', handlePopstate)
+    return () => window.removeEventListener('popstate', handlePopstate)
+  }, [])
+
+  // Open news article + push history (so back button closes modal)
+  const openNewsArticle = (item: typeof selectedNews) => {
+    setSelectedNews(item)
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ modal: 'news', id: item?.id }, '')
+    }
+  }
+
+  // Close news article + go back in history
+  const closeNewsArticle = () => {
+    setSelectedNews(null)
+    if (typeof window !== 'undefined' && window.history.state?.modal) {
+      window.history.back()
+    }
+  }
+
+  // Open dakwah article + push history
+  const openDakwahArticle = (item: typeof selectedDakwah) => {
+    setSelectedDakwah(item)
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ modal: 'dakwah', id: item?.id }, '')
+    }
+  }
+
+  // Close dakwah article + go back in history
+  const closeDakwahArticle = () => {
+    setSelectedDakwah(null)
+    if (typeof window !== 'undefined' && window.history.state?.modal) {
+      window.history.back()
+    }
+  }
+
   // Calendar date — client-only (useSyncExternalStore) with realtime minute refresh
   const now = useCurrentDate()
   const masehiInfo = now ? getMasehiInfo(now) : null
@@ -859,7 +903,7 @@ export default function BerandaSection() {
                   role="button"
                   tabIndex={0}
                   className="overflow-hidden border border-[#e4e2de] shadow-premium card-hover group cursor-pointer focus-visible:ring-2 focus-visible:ring-[#cca72f]/40 focus-visible:outline-none rounded-2xl bg-[#ffffff] h-full"
-                  onClick={() => setSelectedNews(item as typeof selectedNews)}
+                  onClick={() => openNewsArticle(item as typeof selectedNews)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
@@ -914,7 +958,7 @@ export default function BerandaSection() {
         )}
 
         {/* News Detail Dialog */}
-        <Dialog open={!!selectedNews} onOpenChange={() => setSelectedNews(null)}>
+        <Dialog open={!!selectedNews} onOpenChange={(open) => { if (!open) closeNewsArticle() }}>
           <DialogContent
             className="max-w-2xl max-h-[85vh] overflow-y-auto sm:rounded-2xl max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none]"
             showCloseButton={false}
@@ -1001,7 +1045,7 @@ export default function BerandaSection() {
                   role="button"
                   tabIndex={0}
                   className="overflow-hidden border border-[#e4e2de] shadow-premium card-hover group cursor-pointer focus-visible:ring-2 focus-visible:ring-[#cca72f]/40 focus-visible:outline-none h-full flex flex-col rounded-2xl bg-[#ffffff]"
-                  onClick={() => setSelectedDakwah(item)}
+                  onClick={() => openDakwahArticle(item)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
@@ -1076,7 +1120,7 @@ export default function BerandaSection() {
         )}
 
         {/* Dakwah Detail Dialog */}
-        <Dialog open={!!selectedDakwah} onOpenChange={() => setSelectedDakwah(null)}>
+        <Dialog open={!!selectedDakwah} onOpenChange={(open) => { if (!open) closeDakwahArticle() }}>
           <DialogContent
             className="max-w-2xl max-h-[85vh] overflow-y-auto sm:rounded-2xl max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none]"
             showCloseButton={false}

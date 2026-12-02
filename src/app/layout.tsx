@@ -226,9 +226,11 @@ export default async function RootLayout({
         {/* PWA Service Worker — offline experience (#12).
             Caches app shell + images + API responses so users can browse
             previously visited pages offline. Registered after page load
-            so it doesn't block initial render. */}
+            so it doesn't block initial render.
+            IMPORTANT: Skip registration on /admin routes — SW can interfere
+            with admin form inputs (causes page refresh on input). */}
         <script dangerouslySetInnerHTML={{ __html: `
-          if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+          if ('serviceWorker' in navigator && window.location.protocol === 'https:' && !window.location.pathname.startsWith('/admin')) {
             window.addEventListener('load', function() {
               navigator.serviceWorker.register('/sw-pwa.js')
                 .then(function(reg) {
