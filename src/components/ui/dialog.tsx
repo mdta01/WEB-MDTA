@@ -61,7 +61,7 @@ function DialogContent({
         data-slot="dialog-content"
         aria-describedby={undefined}
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-1rem)] gap-4 rounded-lg border p-4 sm:p-6 shadow-lg duration-200 sm:max-w-lg",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-1/2 left-1/2 z-50 flex flex-col w-full max-w-[calc(100%-1rem)] rounded-lg border p-4 sm:p-6 shadow-lg duration-200 sm:max-w-lg",
           /* Centering + scroll behavior — emitted as Tailwind classes (using
              the `transform` CSS property via arbitrary value, NOT Tailwind's
              `translate` utility) so they remain overridable by `max-sm:*`
