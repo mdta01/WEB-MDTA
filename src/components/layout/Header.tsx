@@ -72,6 +72,8 @@ export default function Header() {
   const handleNav = (page: PageSection) => {
     setCurrentPage(page)
     setMobileOpen(false)
+    // Forward navigation: scroll to top of new section.
+    // Back navigation is handled by store's popstate handler (scroll restoration).
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
