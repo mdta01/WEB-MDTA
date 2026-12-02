@@ -38,6 +38,22 @@ export default function AdminLayout({
   return (
     <>
       <AdminSWRegister />
+      {/* Unregister public PWA service worker on admin pages.
+          The public SW (sw-pwa.js) can interfere with admin form inputs,
+          causing page refresh when typing in login form. */}
+      <script dangerouslySetInnerHTML={{ __html: `
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function(registrations) {
+            registrations.forEach(function(registration) {
+              if (registration.scope.includes('sw-pwa') || registration.active?.scriptURL.includes('sw-pwa')) {
+                registration.unregister().then(function() {
+                  console.log('[Admin] Public SW unregistered to prevent form interference');
+                });
+              }
+            });
+          });
+        }
+      `}} />
       {children}
     </>
   );

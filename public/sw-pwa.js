@@ -64,8 +64,12 @@ self.addEventListener('fetch', (event) => {
   // Skip cross-origin requests (Cloudinary, etc.) — let browser handle
   if (url.origin !== self.location.origin) return
 
-  // Skip admin routes — always need fresh data
+  // Skip admin routes — always need fresh data, SW can interfere with forms
   if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api/admin')) return
+
+  // Also skip /admin HTML page — don't cache or intercept admin login form
+  // This prevents the SW from causing "refresh on input" bug on admin login
+  if (url.pathname === '/admin' || url.pathname === '/admin/') return
 
   // API requests — network-first, fall back to cache
   if (url.pathname.startsWith('/api/')) {
