@@ -10,6 +10,7 @@ import {
 import { useAppStore, type PageSection } from '@/store/useAppStore'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet'
+import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { SmartImage, pickImage } from '@/components/ui/smart-image'
 import { LQIP } from '@/lib/lqip'
 
@@ -136,8 +137,9 @@ export default function Header() {
               </div>
             </button>
 
-            {/* Action buttons — search only (mobile bottom nav handles menu) */}
+            {/* Action buttons — theme toggle + search (mobile bottom nav handles menu) */}
             <div className="flex items-center gap-2">
+              <ThemeToggle />
               <Button
                 variant="ghost"
                 size="icon"
