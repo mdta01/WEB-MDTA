@@ -66,32 +66,32 @@ export const useAppStore = create<AppState>((set, get) => ({
   mobileMenuOpen: false,
 
   setCurrentPage: (page) => {
+    // Capture whether page actually changed BEFORE set().
+    // After set(), get().currentPage === page, so checking after set
+    // would always be false (bug in previous version).
+    const currentPage = get().currentPage
+    const pageChanged = currentPage !== page
+
     // BEFORE changing page: save current scroll position for the section
     // we're leaving. This will be restored when user navigates back.
-    if (typeof window !== 'undefined') {
-      const currentPage = get().currentPage
-      if (currentPage !== page) {
-        sectionScrollPositions[currentPage] = window.scrollY
-      }
+    if (pageChanged && typeof window !== 'undefined') {
+      sectionScrollPositions[currentPage] = window.scrollY
     }
 
     set({ currentPage: page, mobileMenuOpen: false })
 
-    if (!isPopstate && typeof window !== 'undefined' && get().currentPage !== page) {
+    // Push history state so back button works (doesn't exit web).
+    if (!isPopstate && pageChanged && typeof window !== 'undefined') {
       const newHash = page === 'beranda' ? '' : `#${page}`
       if (window.location.hash !== newHash) {
         window.history.pushState({ page }, '', newHash || window.location.pathname)
       }
     }
 
-    // NOTE: For FORWARD navigation (clicking menu/CTA buttons), the caller
-    // (Header.handleNav, button onClick) handles scrolling — usually
-    // scrollTo(0, 0) to show the new section from the top.
-    // We do NOT scroll here to avoid conflicting with the caller's scroll.
-    //
+    // NOTE: For FORWARD navigation, the caller (Header.handleNav, button onClick)
+    // handles scrolling — usually scrollTo(0, 0) to show the new section from the top.
     // For BACK navigation (popstate), the popstate handler below restores
-    // the saved scroll position — so user returns to where they were,
-    // NOT the top (hero).
+    // the saved scroll position.
   },
   setSearchQuery: (query) => set({ searchQuery: query }),
   setMobileMenuOpen: (open) => set({ mobileMenuOpen: open }),
