@@ -115,26 +115,48 @@ if (typeof window !== 'undefined') {
     //   → Restore the saved scroll position for the destination section.
     //   → If no saved position (first visit), scroll to top.
     //
-    // Use double requestAnimationFrame to ensure the new section's DOM
-    // is fully rendered before we try to scroll to the saved position.
-    // Single rAF can fire before React finishes mounting the new section,
-    // causing the scroll to be lost (page is too short to scroll to 800px).
+    // TIMING ISSUE: Sections are lazy-loaded (lazy(() => import(...))).
+    // When popstate fires and changes the page, the new section needs to be
+    // fetched + mounted. requestAnimationFrame fires BEFORE the section is
+    // rendered, so the page is too short to scroll to the saved position.
+    // Fix: use setTimeout with 400ms delay to allow lazy-loaded section
+    // to render before scrolling. Also retry once after 800ms as fallback.
     if (wasModalOpen) {
       wasModalOpen = false
       const target = savedScrollY
+      // Modal close — section is already mounted, just need to wait for
+      // modal unmount animation. Short delay is enough.
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.scrollTo(0, target)
-        })
+        window.scrollTo(0, target)
       })
     } else {
+      // Section navigation via back button.
+      // Section is lazy-loaded — need longer delay for it to render.
       const saved = sectionScrollPositions[page]
       const target = saved !== undefined ? saved : 0
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.scrollTo(0, target)
-        })
-      })
+      
+      if (target > 0) {
+        // Retry pattern: try at 100ms, 300ms, 600ms, 1000ms
+        // The section may take different times to load depending on
+        // network speed and whether it's cached.
+        const tryScroll = (delay: number) => {
+          setTimeout(() => {
+            // Check if page is tall enough to scroll to target
+            if (document.body.scrollHeight > target) {
+              window.scrollTo(0, target)
+            } else {
+              // Page too short — section not rendered yet, retry
+              if (delay < 1000) {
+                tryScroll(delay + 300)
+              }
+            }
+          }, delay)
+        }
+        tryScroll(100)
+      } else {
+        // No saved position — scroll to top
+        window.scrollTo(0, 0)
+      }
     }
 
     setTimeout(() => { isPopstate = false }, 0)

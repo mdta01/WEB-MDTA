@@ -96,58 +96,33 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
   // WhatsApp/Facebook crawlers will fetch og:image from the article URL
   // to generate the link preview (thumbnail image).
   const handleShare = useCallback(async () => {
-    // ============ Share — Native Web Share API + WhatsApp compatibility ============
-    // CRITICAL: WhatsApp on Android v15 ignores the `url` parameter when sharing
-    // with files (image). The link doesn't appear in the message body.
-    // Fix: ALWAYS include the URL in the `text` parameter, not just in `url`.
-    // This ensures the link is visible as clickable text in ALL WhatsApp versions
-    // (Android v8 through v15, iOS, Web).
+    // ============ Share — Text-only (reliable across ALL WhatsApp versions) ============
+    // CRITICAL: Sharing with files (image) is UNRELIABLE in WhatsApp.
+    // - Android v15: drops `text` param when files attached → judul hilang
+    // - Android v8: sometimes shows image but not text
+    // - Some browsers: file share fails silently
     //
-    // Strategy:
-    // 1. If Web Share API + image file supported: share image + text (with URL inline)
-    // 2. If Web Share API only (no file): share text + url
-    // 3. Fallback (desktop/old browsers): open WhatsApp direct with text+URL
+    // FIX: Always use text-only share. WhatsApp will crawl the article URL
+    // for og:title + og:image preview automatically. This is more reliable
+    // than sharing image as file.
+    //
+    // The share text includes the title prominently so even if WhatsApp
+    // hasn't cached the link preview yet, the title is visible in the text.
     const shareUrl = typeof window !== 'undefined'
       ? `${window.location.origin}/${itemType === 'news' ? 'berita' : 'dakwah'}/${itemId}`
       : ''
 
-    // Share text — ALWAYS includes URL inline (not just in `url` param).
-    // This is the key fix: WhatsApp v15 drops `url` param when files are attached,
-    // but keeps `text` param. So we put URL inside text.
+    // Share text — title FIRST (prominent), then URL.
+    // WhatsApp shows this text in the message body.
+    // WhatsApp ALSO crawls the URL for og:image + og:title preview.
     const shareText = `${itemTitle}\n\nBaca selengkapnya: ${shareUrl}`
 
-    // Try to share image as file (mobile native — shows image in share sheet)
-    if (typeof navigator !== 'undefined' && navigator.share && itemImage) {
-      try {
-        // Fetch the image as a blob to share as a file
-        const response = await fetch(itemImage, { mode: 'cors' })
-        if (response.ok) {
-          const blob = await response.blob()
-          const file = new File([blob], `${itemType}-${itemId}.jpg`, {
-            type: blob.type || 'image/jpeg',
-          })
-          // Check if the browser supports sharing files
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: itemTitle,
-              text: shareText,  // URL included in text (WhatsApp v15 compatible)
-              url: shareUrl,    // Also pass url param (some apps use it)
-              files: [file],
-            })
-            return
-          }
-        }
-      } catch {
-        // File fetch/share failed — fall through to text-only share
-      }
-    }
-
-    // Text-only share (no image file) — still uses native share sheet
+    // Use native share sheet (bawaan HP) — text only, no files
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
           title: itemTitle,
-          text: shareText,  // URL included in text
+          text: shareText,
           url: shareUrl,
         })
         return
@@ -157,7 +132,7 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
     }
 
     // Fallback for desktop browsers without Web Share API:
-    // Open WhatsApp directly with text (URL included)
+    // Open WhatsApp directly with text (title + URL)
     const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`
     if (typeof window !== 'undefined') {
       window.open(waUrl, '_blank')
