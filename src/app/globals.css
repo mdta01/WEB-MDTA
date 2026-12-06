@@ -104,24 +104,25 @@
 }
 
 .dark {
-  --background: #1b1c1a;
-  --foreground: #fbf9f5;
-  --card: #30312e;
-  --card-foreground: #fbf9f5;
-  --popover: #30312e;
-  --popover-foreground: #fbf9f5;
+  --background: #0a1a14;
+  --foreground: #f5f5f0;
+  --card: #1a2a22;
+  --card-foreground: #f5f5f0;
+  --popover: #1a2a22;
+  --popover-foreground: #f5f5f0;
   --primary: #95d3ba;
-  --primary-foreground: #003527;
-  --secondary: #ffb694;
-  --secondary-foreground: #351000;
-  --muted: #404944;
-  --muted-foreground: #bfc9c3;
-  --accent: #e9c349;
-  --accent-foreground: #241a00;
-  --destructive: #ffdad6;
-  --border: #404944;
-  --input: #404944;
-  --ring: #95d3ba;
+  --primary-foreground: #f5f5f0;  /* was #003527 — invisible text on dark */
+  --secondary: #5a3520;
+  --secondary-foreground: #f5f5f0;  /* was #351000 — invisible text on dark */
+  --muted: #0f1e16;
+  --muted-foreground: #b8c4be;
+  --accent: #cca72f;
+  --accent-foreground: #f5f5f0;  /* was #241a00 — invisible text on dark */
+  --destructive: #b91c1c;
+  --destructive-foreground: #f5f5f0;
+  --border: #1a3a2e;
+  --input: #1a3a2e;
+  --ring: #cca72f;
 }
 
 @layer base {
@@ -723,124 +724,219 @@ html, body {
   touch-action: pan-y;
 }
 
-/* ============ DARK MODE ============
-   Premium dark theme — deep emerald-black with gold accents.
-   NOT pure black (less eye strain), has subtle green tint.
-   Text is warm off-white, not pure white.
-   Gold accents remain but slightly brighter for dark bg contrast.
-
-   Strategy: override hard-coded colors via CSS specificity.
-   .dark class is on <html> (set by next-themes).
+/* ============ DARK MODE — PREMIUM REWRITE ============
+   Philosophy: TEXT PUTIH + BACKGROUND DARK.
+   - All body text → warm white (#f5f5f0), NO green tint
+   - All green/brown accent text → warm white (only gold stays gold)
+   - All light surfaces → deep dark emerald-black
+   - Gold (#cca72f) accent is the ONLY colored accent in dark mode
+   - Use attribute selectors [class*="..."] for reliable matching
+     (escape-based \# selectors fail on opacity variants like
+     text-[#003527]/70 because Tailwind escapes the / differently)
 */
 
-/* Background + base text */
+/* NOTE: shadcn/ui CSS variables for dark mode (--primary-foreground etc.)
+   are defined in the .dark rule at the TOP of this file (line ~106).
+   They were updated to use #f5f5f0 (warm white) instead of #003527 (green)
+   which was causing invisible text on dark backgrounds. */
+
+/* ===== 1. Body — warm white text on deep emerald-black ===== */
 .dark body {
   background-color: #0a1a14 !important;
-  color: #e8e4dc !important;
-}
-.dark {
-  --background: #0a1a14;
-  --foreground: #e8e4dc;
-  color-scheme: dark;
+  color: #f5f5f0 !important;
 }
 
-/* ============ DARK MODE — COMPREHENSIVE OVERRIDE ============
-   Strategy: Instead of targeting individual Tailwind classes (fragile),
-   use broad selectors that override ALL text/background/border colors
-   when .dark is on <html>. White text on dark backgrounds.
-*/
-
-/* ===== 1. Base body — white text on dark bg ===== */
-.dark body {
-  background-color: #0a1a14 !important;
+/* ===== 2. ALL text-color overrides — green/brown → warm white =====
+   The user's #1 complaint: green text invisible / too much contrast
+   on dark bg. Solution: every green/brown/gray text → warm white.
+   Only gold (#cca72f / #ffe088) is kept as accent. */
+.dark [class*="text-[#003527]"] {
+  color: #f5f5f0 !important;
+}
+.dark [class*="text-[#064e3b]"] {
+  color: #f5f5f0 !important;
+}
+.dark [class*="text-[#404944]"] {
+  color: #d8d8d2 !important; /* secondary text — slightly dimmer */
+}
+.dark [class*="text-[#895033]"] {
+  color: #f5f5f0 !important; /* brown → white (was gold, too orange) */
+}
+.dark [class*="text-[#1b1c1a]"] {
+  color: #f5f5f0 !important;
+}
+/* Gold accents — keep gold but brighter for dark bg visibility */
+.dark [class*="text-[#cca72f]"] {
+  color: #e8c44a !important;
+}
+.dark [class*="text-[#ffe088]"] {
+  color: #ffe088 !important;
+}
+/* Light emerald text (designed for emerald bg) — keep light */
+.dark [class*="text-[#b0f0d6]"] {
+  color: #c8e6d4 !important;
+}
+/* Pure white stays white */
+.dark .text-white {
   color: #ffffff !important;
 }
 
-/* ===== 2. Header — dark bg, white/gold text ===== */
+/* ===== 3. ALL background-color overrides → dark surfaces =====
+   Deep emerald-black surfaces, layered for visual hierarchy:
+   - #ffffff (cards) → #1a2a22 (surface 1)
+   - #fbf9f5 / #f5f3ef (parchment) → #0f1e16 (surface 0, deeper)
+   - #003527 (emerald primary) → #062318 (emerald dark)
+   - #064e3b (emerald secondary) → #0a3a2a (emerald mid)
+   - #cca72f (gold) → keep gold (accent fills)
+*/
+.dark [class*="bg-[#ffffff]"] {
+  background-color: #1a2a22 !important;
+}
+.dark [class*="bg-[#fbf9f5]"],
+.dark [class*="bg-[#f5f3ef]"] {
+  background-color: #0f1e16 !important;
+}
+.dark [class*="bg-[#003527]"] {
+  background-color: #062318 !important;
+}
+.dark [class*="bg-[#064e3b]"] {
+  background-color: #0a3a2a !important;
+}
+.dark [class*="bg-[#895033]"] {
+  background-color: #5a3520 !important;
+}
+/* Gold backgrounds stay gold (CTA buttons, accent fills) */
+.dark [class*="bg-[#cca72f]"] {
+  background-color: #cca72f !important;
+}
+.dark [class*="bg-[#ffe088]"] {
+  background-color: #ffe088 !important;
+}
+
+/* ===== 4. ALL border-color overrides → dark emerald border ===== */
+.dark [class*="border-[#e4e2de]"] {
+  border-color: #1a3a2e !important;
+}
+.dark [class*="border-[#003527]"] {
+  border-color: #1a3a2e !important;
+}
+.dark [class*="border-[#064e3b]"] {
+  border-color: #1a3a2e !important;
+}
+.dark [class*="border-[#895033]"] {
+  border-color: #4a3a2a !important;
+}
+.dark [class*="border-[#cca72f]"] {
+  border-color: #cca72f !important;
+}
+.dark .border-dashed {
+  border-color: #1a3a2e !important;
+}
+
+/* ===== 5. Header — dark surface, warm white text, gold accents ===== */
 .dark header {
   background-color: #112018 !important;
   border-bottom-color: #1a3a2e !important;
 }
-.dark header * {
-  color: #ffffff !important;
+.dark header [class*="text-[#003527]"],
+.dark header [class*="text-[#404944]"],
+.dark header [class*="text-[#064e3b]"],
+.dark header [class*="text-[#895033]"] {
+  color: #f5f5f0 !important;
 }
-.dark header .text-\[\#cca72f\],
 .dark header [class*="text-[#cca72f]"] {
   color: #ffe088 !important;
 }
-.dark header .bg-\[\#cca72f\],
-.dark header [class*="bg-[#cca72f]"] {
-  background-color: #cca72f !important;
+/* Logo container background transparent */
+.dark header .smart-image-wrap {
+  background-color: transparent !important;
 }
 
-/* ===== 3. Bottom nav — dark bg, white icons ===== */
+/* ===== 6. Bottom navigation — dark surface, white icons ===== */
 .dark nav[class*="fixed"] {
   background-color: #112018 !important;
   border-top-color: #1a3a2e !important;
 }
-.dark nav[class*="fixed"] * {
-  color: #ffffff !important;
+.dark nav[class*="fixed"] [class*="text-[#003527]"],
+.dark nav[class*="fixed"] [class*="text-[#404944]"] {
+  color: #f5f5f0 !important;
 }
-.dark nav[class*="fixed"] svg {
-  color: inherit !important;
-}
-/* Active nav item — gold */
-.dark nav[class*="fixed"] .text-\[\#003527\] {
+/* Active nav item — gold accent */
+.dark nav[class*="fixed"] .text-\[\#003527\],
+.dark nav[class*="fixed"] [class*="text-[#003527]"] {
   color: #ffe088 !important;
 }
 
-/* ===== 4. ALL text → white (catch-all) ===== */
-.dark .text-\[\#003527\] {
-  color: #ffffff !important;
-}
-.dark .text-\[\#404944\] {
-  color: #d4ddd6 !important;
-}
-.dark .text-\[\#064e3b\] {
-  color: #c4ddd0 !important;
-}
-.dark .text-\[\#895033\] {
-  color: #d4a468 !important;
-}
-.dark .text-\[\#cca72f\] {
-  color: #e8c44a !important;
-}
-
-/* ===== 5. ALL backgrounds → dark ===== */
-.dark .bg-\[\#fbf9f5\],
-.dark .bg-\[\#f5f3ef\] {
-  background-color: #0f1e16 !important;
-}
-.dark .bg-\[\#ffffff\] {
-  background-color: #1a2a22 !important;
-}
-.dark .bg-\[\#003527\] {
+/* ===== 7. Footer — deep emerald, white text, gold accents ===== */
+.dark footer {
   background-color: #062318 !important;
 }
-.dark .bg-\[\#064e3b\] {
-  background-color: #0a3a2a !important;
+.dark footer [class*="text-[#003527]"],
+.dark footer [class*="text-[#404944]"],
+.dark footer [class*="text-[#895033]"] {
+  color: #f5f5f0 !important;
 }
-.dark .bg-\[\#cca72f\] {
-  background-color: #cca72f !important;
+.dark footer [class*="text-[#cca72f]"],
+.dark footer [class*="text-[#ffe088]"] {
+  color: #ffe088 !important;
+}
+.dark footer [class*="text-[#b0f0d6]"] {
+  color: #c8e6d4 !important;
 }
 
-/* ===== 6. ALL borders → dark ===== */
-.dark .border-\[\#e4e2de\],
-.dark .border-\[\#cca72f\],
-.dark .border-\[\#064e3b\] {
+/* ===== 8. Dialogs / Modals — dark surface, warm white text ===== */
+.dark [role="dialog"],
+.dark [data-radix-dialog-content] {
+  background-color: #1a2a22 !important;
   border-color: #1a3a2e !important;
+  color: #f5f5f0 !important;
 }
-
-/* ===== 7. Cards — dark surface, white text ===== */
-.dark .bg-\[\#ffffff\] * {
-  color: #ffffff !important;
+.dark [role="dialog"] [class*="text-[#003527]"],
+.dark [role="dialog"] [class*="text-[#404944]"],
+.dark [role="dialog"] [class*="text-[#895033]"] {
+  color: #f5f5f0 !important;
 }
-.dark .bg-\[\#ffffff\] .text-\[\#cca72f\],
-.dark .bg-\[\#ffffff\] [class*="text-[#cca72f]"] {
+.dark [role="dialog"] [class*="text-[#cca72f]"] {
   color: #e8c44a !important;
 }
 
-/* ===== 8. Skeleton — dark shimmer ===== */
+/* ===== 9. Sidebar / Sheet (mobile menu) — dark surface ===== */
+.dark [data-radix-sheet-content] {
+  background-color: #0f1e16 !important;
+  border-color: #1a3a2e !important;
+}
+.dark [data-radix-sheet-content] [class*="text-[#003527]"],
+.dark [data-radix-sheet-content] [class*="text-[#404944]"],
+.dark [data-radix-sheet-content] [class*="text-[#895033]"] {
+  color: #f5f5f0 !important;
+}
+.dark [data-radix-sheet-content] [class*="text-[#cca72f]"] {
+  color: #e8c44a !important;
+}
+.dark [data-radix-sheet-content] [class*="bg-[#003527]"] {
+  background-color: #062318 !important;
+}
+
+/* ===== 10. Input fields — dark bg, white text ===== */
+.dark input,
+.dark textarea,
+.dark select {
+  background-color: #0f1e16 !important;
+  border-color: #1a3a2e !important;
+  color: #f5f5f0 !important;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #6a8a7a !important;
+}
+.dark input:focus,
+.dark textarea:focus,
+.dark select:focus {
+  border-color: #cca72f !important;
+  outline-color: #cca72f !important;
+}
+
+/* ===== 11. Skeleton shimmer — dark ===== */
 .dark .skeleton-premium {
   background: linear-gradient(
     90deg,
@@ -852,115 +948,147 @@ html, body {
   animation: shimmer 1.8s ease-in-out infinite !important;
 }
 
-/* ===== 9. SmartImage wrapper — dark ===== */
+/* ===== 12. SmartImage wrapper — transparent (no gray flash) ===== */
 .dark .smart-image-wrap {
-  background-color: #0a1a14 !important;
+  background-color: transparent !important;
 }
 
-/* ===== 10. Dialogs/Modals — dark surface, white text ===== */
-.dark [role="dialog"],
-.dark [data-radix-dialog-content] {
-  background-color: #1a2a22 !important;
-  border-color: #1a3a2e !important;
-  color: #ffffff !important;
-}
-.dark [role="dialog"] * {
-  color: #ffffff !important;
-}
-.dark [role="dialog"] .text-\[\#cca72f\] {
-  color: #e8c44a !important;
-}
-.dark [role="dialog"] .text-\[\#895033\] {
-  color: #d4a468 !important;
-}
-
-/* ===== 11. Input fields — dark bg, white text ===== */
-.dark input,
-.dark textarea,
-.dark select {
-  background-color: #0f1e16 !important;
-  border-color: #1a3a2e !important;
-  color: #ffffff !important;
-}
-.dark input::placeholder,
-.dark textarea::placeholder {
-  color: #5a7a6a !important;
-}
-
-/* ===== 12. Shadows — darker ===== */
+/* ===== 13. Shadows — darker for depth on dark surfaces ===== */
 .dark .shadow-premium,
 .dark .shadow-premium-lg,
 .dark .wood-carved-shadow {
-  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.4), 0 2px 6px -1px rgba(0, 0, 0, 0.3) !important;
+  box-shadow:
+    0 4px 12px -2px rgba(0, 0, 0, 0.5),
+    0 2px 6px -1px rgba(0, 0, 0, 0.35) !important;
 }
 
-/* ===== 13. Footer — keep emerald, white text ===== */
-.dark footer {
+/* ===== 14. LiveAnnouncement — dark emerald banner keeps its style ===== */
+.dark [class*="bg-[#003527]"].text-white {
   background-color: #062318 !important;
+  color: #f5f5f0 !important;
 }
-.dark footer * {
-  color: #ffffff !important;
-}
-.dark footer .text-\[\#ffe088\],
-.dark footer .text-\[\#cca72f\] {
+.dark [class*="bg-[#003527]"].text-white [class*="text-[#ffe088]"],
+.dark [class*="bg-[#003527]"].text-white [class*="text-[#cca72f]"] {
   color: #ffe088 !important;
 }
-.dark footer .text-\[\#b0f0d6\] {
-  color: #a8c4b8 !important;
-}
 
-/* ===== 14. Sidebar/Sheet (mobile menu) — dark ===== */
-.dark [data-radix-sheet-content] {
-  background-color: #0f1e16 !important;
-  border-color: #1a3a2e !important;
-}
-.dark [data-radix-sheet-content] * {
-  color: #ffffff !important;
-}
-.dark [data-radix-sheet-content] .text-\[\#895033\] {
-  color: #d4a468 !important;
-}
-.dark [data-radix-sheet-content] .bg-\[\#003527\] {
-  background-color: #062318 !important;
-}
-
-/* ===== 15. SmartImage wrapper — dark ===== */
-.dark .smart-image-wrap {
-  background-color: #0a1a14 !important;
-}
-
-/* ===== 16. LiveAnnouncement — keep dark emerald ===== */
-.dark .bg-\[\#003527\].text-white {
-  background-color: #062318 !important;
-}
-
-/* ===== 17. Markdown content — white text ===== */
-.dark .text-\[\\#404944\],
-.dark p[class*="text-[#404944]"],
+/* ===== 15. Markdown content — warm white ===== */
+.dark .prose,
 .dark [class*="text-[#404944]"] {
-  color: #d4ddd6 !important;
+  color: #d8d8d2 !important;
+}
+.dark .prose strong,
+.dark .prose b {
+  color: #f5f5f0 !important;
+}
+.dark .prose a {
+  color: #e8c44a !important;
+}
+.dark .prose blockquote {
+  border-left-color: #cca72f !important;
+  color: #d8d8d2 !important;
 }
 
-/* ===== 18. Emerald text on dark emerald bg (footer) — keep light ===== */
-.dark .text-\[\#b0f0d6\] {
-  color: #a8c4b8 !important;
-}
-.dark .text-\[\#ffe088\] {
-  color: #ffe088 !important;
-}
-
-/* ===== 19. Divider lines — dark ===== */
-.dark .border-\[\#e4e2de\],
-.dark .border-dashed {
-  border-color: #1a3a2e !important;
-}
-
-/* ===== 20. Sheet/Sidebar (mobile menu) bg fix ===== */
-.dark [class*="bg-[#fbf9f5"] {
-  background-color: #0f1e16 !important;
-}
-
-/* ===== 21. Keep white text on emerald backgrounds ===== */
-.dark .text-white {
+/* ===== 16. Selection — gold-tinted highlight ===== */
+.dark ::selection {
+  background-color: rgba(204, 167, 47, 0.35) !important;
   color: #ffffff !important;
+}
+
+/* ===== 17. Scrollbar — dark themed ===== */
+.dark ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.dark ::-webkit-scrollbar-track {
+  background: #0a1a14;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #1a3a2e;
+  border-radius: 6px;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #2a5a44;
+}
+
+/* ===== 18. Theme toggle button — premium click affordance =====
+   Visible ring + glow + scale so user knows it's clickable. */
+.dark .theme-toggle-btn,
+.theme-toggle-btn {
+  position: relative;
+  transition:
+    transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.25s ease,
+    box-shadow 0.3s ease,
+    color 0.25s ease;
+}
+.theme-toggle-btn:hover {
+  transform: scale(1.1);
+}
+.theme-toggle-btn:active {
+  transform: scale(0.92);
+}
+.theme-toggle-btn:focus-visible {
+  outline: 2px solid #cca72f;
+  outline-offset: 2px;
+}
+/* Dark mode: gold glow ring to indicate interactivity */
+.dark .theme-toggle-btn {
+  background-color: rgba(204, 167, 47, 0.12);
+  box-shadow:
+    0 0 0 1px rgba(204, 167, 47, 0.35),
+    0 0 12px rgba(204, 167, 47, 0.15);
+}
+.dark .theme-toggle-btn:hover {
+  background-color: rgba(204, 167, 47, 0.22);
+  box-shadow:
+    0 0 0 1px rgba(204, 167, 47, 0.6),
+    0 0 18px rgba(204, 167, 47, 0.3);
+}
+/* Light mode: subtle emerald ring (only when html does NOT have .dark class) */
+html:not(.dark) .theme-toggle-btn {
+  background-color: rgba(0, 53, 39, 0.06);
+  box-shadow: 0 0 0 1px rgba(0, 53, 39, 0.18);
+}
+html:not(.dark) .theme-toggle-btn:hover {
+  background-color: rgba(0, 53, 39, 0.12);
+  box-shadow:
+    0 0 0 1px rgba(0, 53, 39, 0.4),
+    0 0 14px rgba(0, 53, 39, 0.15);
+}
+/* Icon swap animation */
+.theme-toggle-btn svg {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+}
+.theme-toggle-btn:hover svg {
+  transform: rotate(20deg) scale(1.1);
+}
+.theme-toggle-btn:active svg {
+  transform: rotate(0deg) scale(0.85);
+}
+
+/* Icon entrance animation when theme switches */
+@keyframes theme-icon-in {
+  0% {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(10deg) scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+/* Reduced motion: disable transitions for users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle-btn,
+  .theme-toggle-btn svg,
+  .theme-toggle-btn span {
+    transition: none !important;
+    animation: none !important;
+  }
 }

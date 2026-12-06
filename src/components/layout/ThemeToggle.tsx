@@ -4,6 +4,18 @@ import { useTheme } from 'next-themes'
 import { Sun, Moon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+/**
+ * ThemeToggle — premium dark/light switcher.
+ *
+ * Visual affordance (so user knows it's clickable):
+ * - Persistent subtle ring/glow (gold in dark mode, emerald in light mode)
+ * - Hover: scale 1.1 + icon rotates 20deg
+ * - Active press: scale 0.92 + icon scales down
+ * - Focus-visible: gold outline for keyboard users
+ *
+ * The button uses min 44x44px touch target (Material Design standard).
+ * Class `theme-toggle-btn` is hooked in globals.css for the effects.
+ */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
@@ -16,7 +28,8 @@ export function ThemeToggle() {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <div className="w-9 h-9 shrink-0" /> // placeholder to prevent layout shift
+    // Placeholder matches final button size to prevent layout shift.
+    return <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0" aria-hidden />
   }
 
   const isDark = theme === 'dark'
@@ -24,15 +37,27 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-[#003527] hover:bg-[#f5f3ef] dark:text-[#ffe088] dark:hover:bg-[#064e3b]/30 transition-colors"
+      className="theme-toggle-btn flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full text-[#003527] dark:text-[#ffe088]"
       aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+      aria-pressed={isDark}
       title={isDark ? 'Mode Terang' : 'Mode Gelap'}
+      type="button"
     >
-      {isDark ? (
-        <Sun className="h-4 w-4" />
-      ) : (
-        <Moon className="h-4 w-4" />
-      )}
+      {/* Icon wrapper with key-based remount to trigger CSS transition
+          on theme change. The new icon fades+rotates in. */}
+      <span
+        key={isDark ? 'sun' : 'moon'}
+        className="flex items-center justify-center"
+        style={{
+          animation: 'theme-icon-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)',
+        }}
+      >
+        {isDark ? (
+          <Sun className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={2.2} />
+        ) : (
+          <Moon className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={2.2} />
+        )}
+      </span>
     </button>
   )
 }

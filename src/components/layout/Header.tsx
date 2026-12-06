@@ -103,12 +103,13 @@ export default function Header() {
       <div>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 md:h-16">
-            {/* Logo & Name */}
+            {/* Logo & Name — min-w-0 + truncate prevents name overflow into
+                action buttons on small screens (was causing toggle collision). */}
             <button
               onClick={() => handleNav('beranda')}
-              className="flex items-center gap-3 group"
+              className="flex items-center gap-2 sm:gap-3 group min-w-0 flex-1 sm:flex-initial"
             >
-              <div className="w-10 h-10 md:w-11 md:h-11 group-hover:scale-110 group-active:scale-95 transition-all duration-300 shrink-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 group-hover:scale-110 group-active:scale-95 transition-all duration-300 shrink-0">
                 <SmartImage
                   src={madrasahLogo}
                   fallbackSrc="/images/logo-madin-warna.webp"
@@ -122,33 +123,38 @@ export default function Header() {
                   noFade
                 />
               </div>
-              <div className="flex flex-col">
-                <span className="font-bold text-sm md:text-base leading-tight uppercase tracking-wide text-[#003527] group-hover:text-[#895033] transition-colors duration-300">{madrasahName}</span>
+              <div className="flex flex-col min-w-0">
+                <span className="font-bold text-xs sm:text-sm md:text-base leading-tight uppercase tracking-wide text-[#003527] dark:text-[#f5f5f0] group-hover:text-[#895033] dark:group-hover:text-[#ffe088] transition-colors duration-300 truncate">
+                  {madrasahName}
+                </span>
                 {/* Subtitle — show skeleton while settingsLoading to prevent
                     fallback "Awaliyah" (without 'w') from briefly appearing before
                     the DB value "Awwaliyah" (with 'w') loads. */}
                 {settingsLoading ? (
                   <span className="hidden sm:block h-3 w-44 skeleton-premium rounded" aria-hidden />
                 ) : (
-                  <span className="text-[#404944] text-[10px] md:text-xs hidden sm:block">
+                  <span className="text-[#404944] dark:text-[#d8d8d2] text-[10px] md:text-xs hidden sm:block truncate">
                     {madrasahSubtitle}
                   </span>
                 )}
               </div>
             </button>
 
-            {/* Action buttons — theme toggle + search (mobile bottom nav handles menu) */}
-            <div className="flex items-center gap-1">
-              <ThemeToggle />
+            {/* Action buttons — search + theme toggle (mobile bottom nav handles menu).
+                Order: [Search] [ThemeToggle] [Menu(lg+)]
+                Touch targets are min 40x40 (mobile) / 44x44 (sm+) with gap-1.5
+                to prevent the toggle from colliding with the madrasah name. */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={handleSearch}
                 aria-label="Cari"
-                className="text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] min-h-[36px] min-w-[36px] rounded-full transition-all duration-300"
+                className="text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] dark:text-[#f5f5f0] dark:hover:bg-[#064e3b]/30 h-10 w-10 sm:h-11 sm:w-11 rounded-full transition-all duration-300"
               >
-                <Search className="h-4 w-4" />
+                <Search className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
               </Button>
+              <ThemeToggle />
               {/* Hamburger menu — hidden on mobile (use bottom nav), visible on desktop */}
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger asChild>
@@ -156,7 +162,7 @@ export default function Header() {
                     variant="ghost"
                     size="icon"
                     aria-label="Buka menu navigasi"
-                    className="hidden lg:flex text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] hover:scale-110 h-9 w-9 rounded-full transition-all duration-300"
+                    className="hidden lg:flex text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] dark:text-[#f5f5f0] dark:hover:bg-[#064e3b]/30 hover:scale-110 h-11 w-11 rounded-full transition-all duration-300"
                   >
                     <Menu className="h-5 w-5" />
                   </Button>
