@@ -96,44 +96,51 @@ export function SocialBar({ itemType, itemId, itemTitle, itemImage }: SocialBarP
   // WhatsApp/Facebook crawlers will fetch og:image from the article URL
   // to generate the link preview (thumbnail image).
   const handleShare = useCallback(async () => {
-    // ============ Share — Text-only (reliable across ALL WhatsApp versions) ============
-    // CRITICAL: Sharing with files (image) is UNRELIABLE in WhatsApp.
-    // - Android v15: drops `text` param when files attached → judul hilang
-    // - Android v8: sometimes shows image but not text
-    // - Some browsers: file share fails silently
+    // ============ Share — Professional approach ============
+    // Goal: WhatsApp menampilkan preview lengkap (gambar + judul + deskripsi)
+    // dari link yang di-share.
     //
-    // FIX: Always use text-only share. WhatsApp will crawl the article URL
-    // for og:title + og:image preview automatically. This is more reliable
-    // than sharing image as file.
+    // CARA KERJA WHATSAPP PREVIEW:
+    // 1. User share URL → WhatsApp kirim URL sebagai "link message"
+    // 2. WhatsApp crawler fetch URL → baca og:image, og:title, og:description
+    // 3. WhatsApp tampilkan preview: gambar + judul + deskripsi + URL
     //
-    // The share text includes the title prominently so even if WhatsApp
-    // hasn't cached the link preview yet, the title is visible in the text.
+    // MASALAH SEBELUMNYA:
+    // - Share dengan files (image): WhatsApp v15 drop text → judul hilang
+    // - Share dengan text "judul + URL": WhatsApp tidak generate preview
+    //   karena URL sudah ada di text body (bukan link terpisah)
+    //
+    // FIX: Share URL sebagai parameter terpisah (bukan di text).
+    // navigator.share({ url: shareUrl }) → WhatsApp terima URL sebagai link
+    // → generate preview otomatis (gambar + judul dari og: tags)
+    //
+    // Text companion opsional — singkat, tidak mengulang URL.
     const shareUrl = typeof window !== 'undefined'
       ? `${window.location.origin}/${itemType === 'news' ? 'berita' : 'dakwah'}/${itemId}`
       : ''
 
-    // Share text — title FIRST (prominent), then URL.
-    // WhatsApp shows this text in the message body.
-    // WhatsApp ALSO crawls the URL for og:image + og:title preview.
-    const shareText = `${itemTitle}\n\nBaca selengkapnya: ${shareUrl}`
+    // Text companion — singkat, TIDAK mengandung URL.
+    // URL dikirim via parameter `url` (terpisah), bukan di text.
+    // Ini agar WhatsApp generate link preview (gambar + judul).
+    const shareText = `${itemTitle} — MDTA Miftahul Ulum 01`
 
-    // Use native share sheet (bawaan HP) — text only, no files
+    // Use native share sheet (bawaan HP)
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
           title: itemTitle,
           text: shareText,
-          url: shareUrl,
+          url: shareUrl,  // URL terpisah → WhatsApp generate preview
         })
         return
       } catch {
-        // User cancelled or share failed — fall through to WhatsApp direct
+        // User cancelled — fall through to WhatsApp direct
       }
     }
 
-    // Fallback for desktop browsers without Web Share API:
-    // Open WhatsApp directly with text (title + URL)
-    const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`
+    // Fallback for desktop: open WhatsApp with URL only (no text).
+    // WhatsApp akan generate preview dari URL.
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(shareUrl)}`
     if (typeof window !== 'undefined') {
       window.open(waUrl, '_blank')
     }
