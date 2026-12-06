@@ -745,7 +745,7 @@ html, body {
 }
 
 /* Header — dark bg instead of white */
-.dark header.bg-\[#ffffff\],
+.dark header[class*="bg-[#ffffff]"],
 .dark header[class*="bg-[#ffffff"] {
   background-color: #112018 !important;
   border-bottom-color: #1a3a2e !important;
@@ -754,10 +754,10 @@ html, body {
   background-color: #112018 !important;
   border-bottom-color: #1a3a2e !important;
 }
-.dark header .text-\[#003527\] {
+.dark header [class*="text-[#003527]"] {
   color: #ffe088 !important;
 }
-.dark header .text-\[#404944\] {
+.dark header [class*="text-[#404944]"] {
   color: #a8c4b8 !important;
 }
 
@@ -766,48 +766,48 @@ html, body {
   background-color: #112018 !important;
   border-top-color: #1a3a2e !important;
 }
-.dark nav .text-\[#003527\] {
+.dark nav [class*="text-[#003527]"] {
   color: #ffe088 !important;
 }
-.dark nav .text-\[#404944\] {
+.dark nav [class*="text-[#404944]"] {
   color: #7a9a8a !important;
 }
 
 /* Cards — dark surface */
-.dark .bg-\[#ffffff\],
-.dark .bg-\[white\] {
+.dark [class*="bg-[#ffffff]"],
+.dark [class*="bg-[white]"] {
   background-color: #1a2a22 !important;
   border-color: #1a3a2e !important;
 }
 
 /* Cream/parchment backgrounds → dark */
-.dark .bg-\[#fbf9f5\],
-.dark .bg-\[#f5f3ef\] {
+.dark [class*="bg-[#fbf9f5]"],
+.dark [class*="bg-[#f5f3ef]"] {
   background-color: #0f1e16 !important;
 }
 
 /* Text colors */
-.dark .text-\[#003527\] {
+.dark [class*="text-[#003527]"] {
   color: #95d3ba !important;
 }
-.dark .text-\[#404944\] {
+.dark [class*="text-[#404944]"] {
   color: #b8c8be !important;
 }
-.dark .text-\[#404944\]\/80,
-.dark .text-\[#404944\]\/70 {
+.dark [class*="text-[#404944]"]80,
+.dark [class*="text-[#404944]"]70 {
   color: rgba(184, 200, 190, 0.8) !important;
 }
 
 /* Emerald backgrounds (hero, footer, etc) — keep emerald but slightly darker */
-.dark .bg-\[#003527\] {
+.dark [class*="bg-[#003527]"] {
   background-color: #062318 !important;
 }
-.dark .bg-\[#064e3b\] {
+.dark [class*="bg-[#064e3b]"] {
   background-color: #0a3a2a !important;
 }
 
 /* Borders */
-.dark .border-\[#e4e2de\] {
+.dark [class*="border-[#e4e2de]"] {
   border-color: #1a3a2e !important;
 }
 
@@ -836,7 +836,7 @@ html, body {
 }
 
 /* LiveAnnouncement bar — keep emerald, text stays light */
-.dark .bg-\[#003527\].text-white {
+.dark [class*="bg-[#003527]"].text-white {
   background-color: #062318 !important;
 }
 
@@ -848,13 +848,13 @@ html, body {
 }
 
 /* Gold accents — keep gold, slightly brighter for contrast */
-.dark .text-\[#cca72f\] {
+.dark [class*="text-[#cca72f]"] {
   color: #e8c44a !important;
 }
-.dark .bg-\[#cca72f\] {
+.dark [class*="bg-[#cca72f]"] {
   background-color: #e8c44a !important;
 }
-.dark .text-\[#895033\] {
+.dark [class*="text-[#895033]"] {
   color: #d4a468 !important;
 }
 
@@ -872,8 +872,8 @@ html, body {
 }
 
 /* Light emerald text (on dark emerald bg) — keep as is, already light */
-.dark .text-\[#b0f0d6\],
-.dark .text-\[#ffe088\] {
+.dark [class*="text-[#b0f0d6]"],
+.dark [class*="text-[#ffe088]"] {
   /* These are already light colors, keep them */
 }
 
@@ -883,7 +883,7 @@ html, body {
 }
 
 /* Divider lines */
-.dark .border-\[#e4e2de\],
+.dark [class*="border-[#e4e2de]"],
 .dark .border-dashed {
   border-color: #1a3a2e !important;
 }
