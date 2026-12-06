@@ -86,8 +86,23 @@ export function NotificationPermission() {
   const handleEnable = async () => {
     setRequesting(true)
 
-    // Step 1: Always request browser notification permission
-    const result = await requestNotifPermission()
+    // Step 1: Request browser notification permission
+    // Wrap in try-catch karena browser bisa throw error jika ada overlay
+    // dari app lain (Facebook Messenger bubble, aksesibilitas overlay, dll).
+    // Error: "Situs ini tidak dapat meminta izin Anda" — browser blocks
+    // permission request when another app overlay is active.
+    let result: NotifPermission
+    try {
+      result = await requestNotifPermission()
+    } catch {
+      // Browser threw error (overlay blocking, etc.)
+      toast.error('Tidak dapat meminta izin notifikasi', {
+        description: 'Tutup balon/overlay aplikasi lain di layar Anda, lalu coba lagi. Atau aktifkan manual via pengaturan browser → Situs → Notifikasi → Izinkan.',
+        duration: 8000,
+      })
+      setRequesting(false)
+      return
+    }
     setPermission(result)
 
     if (result === 'granted') {
@@ -97,36 +112,47 @@ export function NotificationPermission() {
         toast.info('Mendaftarkan ke Firebase Cloud Messaging...', {
           description: 'Notifikasi akan aktif bahkan saat browser ditutup.',
         })
-        const fcmToken = await requestFcmToken()
+        try {
+          const fcmToken = await requestFcmToken()
 
-        if (fcmToken) {
-          toast.success('Notifikasi diaktifkan via Firebase!', {
-            description: 'Anda akan mendapat notifikasi bahkan saat browser ditutup.',
-            duration: 5000,
-          })
-          // Show a test notification
-          import('@/lib/notification').then(({ showNotification }) => {
-            showNotification({
-              title: 'Notifikasi Aktif (Firebase)',
-              body: 'Anda akan menerima update terbaru dari MDTA Miftahul Ulum 01.',
-              tag: 'mdta-test',
+          if (fcmToken) {
+            toast.success('Notifikasi berhasil diaktifkan!', {
+              description: 'Anda akan mendapat notifikasi bahkan saat browser ditutup.',
+              duration: 5000,
             })
-          })
-        } else {
-          // FCM failed — fall back to VAPID
-          toast.info('Fallback ke Web Push (VAPID)', {
-            description: 'FCM tidak tersedia di browser ini. Mencoba metode alternatif.',
-          })
-          import('@/lib/notification').then(({ subscribeToPushNotifications }) => {
-            subscribeToPushNotifications().then((ok) => {
-              if (ok) {
-                toast.success('Notifikasi diaktifkan via Web Push!')
-              } else {
-                toast.warning('Notifikasi aktif tapi push gagal', {
-                  description: 'Anda tetap akan mendapat notifikasi saat website dibuka.',
-                })
-              }
+            // Show a test notification
+            import('@/lib/notification').then(({ showNotification }) => {
+              showNotification({
+                title: 'Notifikasi Aktif',
+                body: 'Anda akan menerima update terbaru dari MDTA Miftahul Ulum 01.',
+                tag: 'mdta-test',
+              })
             })
+          } else {
+            // FCM token gagal — fall back ke VAPID
+            toast.info('Mencoba metode alternatif...', {
+              description: 'Firebase tidak tersedia, mencoba Web Push.',
+            })
+            import('@/lib/notification').then(({ subscribeToPushNotifications }) => {
+              subscribeToPushNotifications().then((ok) => {
+                if (ok) {
+                  toast.success('Notifikasi diaktifkan via Web Push!')
+                } else {
+                  // Push gagal tapi izin notifikasi tetap aktif.
+                  // User tetap dapat notifikasi saat website dibuka (foreground).
+                  toast.warning('Notifikasi aktif (hanya saat situs dibuka)', {
+                    description: 'Push notifikasi latar belakang tidak tersedia di browser ini. Anda tetap akan mendapat notifikasi saat website dibuka.',
+                    duration: 6000,
+                  })
+                }
+              })
+            })
+          }
+        } catch {
+          // FCM registration error (service worker, network, dll)
+          toast.warning('Notifikasi aktif (hanya saat situs dibuka)', {
+            description: 'Push notifikasi latar belakang gagal. Anda tetap akan mendapat notifikasi saat website dibuka.',
+            duration: 6000,
           })
         }
       } else {
@@ -135,16 +161,22 @@ export function NotificationPermission() {
           description: 'Anda akan mendapat notifikasi saat admin memperbarui konten.',
         })
         import('@/lib/notification').then(({ subscribeToPushNotifications }) => {
-          subscribeToPushNotifications()
+          subscribeToPushNotifications().catch(() => {})
         })
       }
 
       setShowPrompt(false)
     } else if (result === 'denied') {
       toast.error('Notifikasi diblokir', {
-        description: 'Anda dapat mengaktifkannya kembali nanti melalui pengaturan browser.',
+        description: 'Anda dapat mengaktifkannya kembali nanti melalui pengaturan browser → Situs → Notifikasi → Izinkan.',
+        duration: 6000,
       })
       setShowPrompt(false)
+    } else {
+      // result === 'default' — user dismissed the browser prompt without choosing
+      toast.info('Izin notifikasi ditutup', {
+        description: 'Anda bisa mengaktifkan notifikasi nanti dengan klik ikon lonceng.',
+      })
     }
 
     setRequesting(false)
@@ -242,11 +274,24 @@ export function NotificationPermission() {
               </ul>
 
               {permission === 'denied' && (
-                <div className="flex items-start gap-2 bg-[#cca72f]/8 border border-[#cca72f]/25 rounded-lg p-2 text-xs text-[#895033]">
-                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-                  <span>
-                    Notifikasi diblokir di browser. Aktifkan via ikon kunci di address bar → Site settings → Notifications → Allow.
-                  </span>
+                <div className="flex flex-col gap-2 bg-[#cca72f]/8 border border-[#cca72f]/25 rounded-lg p-3 text-xs text-[#895033]">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                    <div>
+                      <p className="font-semibold mb-1">Notifikasi diblokir browser</p>
+                      <p className="text-[#404944] leading-relaxed">
+                        Untuk mengaktifkan:
+                      </p>
+                      <ol className="list-decimal pl-4 mt-1 space-y-0.5 text-[#404944]">
+                        <li>Buka pengaturan browser</li>
+                        <li>Cari "madinmu.my.id"</li>
+                        <li>Notifikasi → Izinkan</li>
+                      </ol>
+                      <p className="mt-1 text-[#404944]">
+                        Atau klik ikon 🔒 di address bar → Notifikasi → Izinkan.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               )}
 
