@@ -5,6 +5,7 @@ import { NotificationManager } from "@/components/layout/NotificationManager";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import VisitorTracker from "@/components/layout/VisitorTracker";
 import { ThemeProvider } from "next-themes";
+import AdsterraAds from "@/components/ads/AdsterraAds";
 import { getOrganizationSchema, getWebsiteSchema } from "@/lib/structured-data";
 
 // Force dynamic — fetch settings from DB for metadata + JSON-LD
@@ -225,6 +226,11 @@ export default async function RootLayout({
         <Toaster richColors position="top-center" />
         <NotificationManager />
         <SpeedInsights />
+        {/* Adsterra ads — Popunder + SocialBar (non-intrusive overlay formats).
+            Loaded with strategy="lazyOnload" so they NEVER block page render
+            or affect Core Web Vitals. Auto-excluded on /admin routes.
+            See src/components/ads/AdsterraAds.tsx for details. */}
+        <AdsterraAds />
         {/* PWA Service Worker — offline experience (#12).
             Caches app shell + images + API responses so users can browse
             previously visited pages offline. Registered after page load
