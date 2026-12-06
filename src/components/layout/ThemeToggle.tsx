@@ -16,7 +16,7 @@ export function ThemeToggle() {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <div className="w-9 h-9" /> // placeholder to prevent layout shift
+    return <div className="w-9 h-9 shrink-0" /> // placeholder to prevent layout shift
   }
 
   const isDark = theme === 'dark'
@@ -24,14 +24,14 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="flex items-center justify-center w-11 h-11 min-h-[44px] min-w-[44px] rounded-full text-[#003527] hover:bg-[#f5f3ef] dark:text-[#ffe088] dark:hover:bg-[#064e3b]/30 transition-colors"
+      className="flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-[#003527] hover:bg-[#f5f3ef] dark:text-[#ffe088] dark:hover:bg-[#064e3b]/30 transition-colors"
       aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
       title={isDark ? 'Mode Terang' : 'Mode Gelap'}
     >
       {isDark ? (
-        <Sun className="h-5 w-5" />
+        <Sun className="h-4 w-4" />
       ) : (
-        <Moon className="h-5 w-5" />
+        <Moon className="h-4 w-4" />
       )}
     </button>
   )

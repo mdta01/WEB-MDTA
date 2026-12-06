@@ -138,14 +138,14 @@ export default function Header() {
             </button>
 
             {/* Action buttons — theme toggle + search (mobile bottom nav handles menu) */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <ThemeToggle />
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={handleSearch}
                 aria-label="Cari"
-                className="text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] hover:scale-110 min-h-[44px] min-w-[44px] rounded-full transition-all duration-300"
+                className="text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] min-h-[36px] min-w-[36px] rounded-full transition-all duration-300"
               >
                 <Search className="h-4 w-4" />
               </Button>
