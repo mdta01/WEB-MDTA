@@ -5,7 +5,6 @@ import { NotificationManager } from "@/components/layout/NotificationManager";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import VisitorTracker from "@/components/layout/VisitorTracker";
 import { ThemeProvider } from "next-themes";
-import GoogleAdSense from "@/components/ads/GoogleAdSense";
 import { getOrganizationSchema, getWebsiteSchema } from "@/lib/structured-data";
 
 // Force dynamic — fetch settings from DB for metadata + JSON-LD
@@ -163,6 +162,16 @@ export default async function RootLayout({
             only fetch the HTML root. Next.js does NOT auto-inject this link
             for App Router sitemap.ts files, so we add it explicitly. */}
         <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+        {/* Google AdSense — script loader (publisher ca-pub-2996349099999755).
+            Ditempatkan langsung sebagai <script async> di <head> SSR HTML agar
+            bot AdSense & crawler dapat memverifikasinya tanpa eksekusi JS.
+            Atribut `async` sesuai snippet resmi AdSense — tidak memblokir render.
+            Loader saja tidak menampilkan iklan; unit <ins> ditempatkan terpisah. */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2996349099999755"
+          crossOrigin="anonymous"
+        />
         {/* CRITICAL: Preload /api/settings so browser starts fetching BEFORE React hydrates.
             Without this, the client components render with FALLBACK values
             (default name "Kepala Madrasah", default photo, default subtitle)
@@ -251,10 +260,6 @@ export default async function RootLayout({
         <Toaster richColors position="top-center" />
         <NotificationManager />
         <SpeedInsights />
-        {/* Google AdSense — loader script (publisher ca-pub-2996349099999755).
-            Dimuat sekali di root; unit iklan individual ditempatkan di komponen
-            terkait. Dikecualikan di /admin. */}
-        <GoogleAdSense />
         {/* PWA Service Worker — offline experience (#12).
             Caches app shell + images + API responses so users can browse
             previously visited pages offline. Registered after page load
