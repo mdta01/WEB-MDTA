@@ -4,17 +4,21 @@ import { useQuery } from '@tanstack/react-query'
 import { MessageCircle, X, GraduationCap, FileText, CreditCard, AlertCircle, HelpCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
+// WhatsApp pre-filled messages stay in Indonesian on purpose — they are read
+// by the madrasah admin (recipient side), regardless of the UI language.
 const serviceOptions = [
-  { icon: GraduationCap, label: 'Informasi PPDB', message: 'Assalamualaikum, saya ingin bertanya tentang Informasi PPDB (Pendaftaran Santri Baru) di MDTA Miftahul Ulum 01.' },
-  { icon: FileText, label: 'Administrasi', message: 'Assalamualaikum, saya ingin bertanya tentang Administrasi di MDTA Miftahul Ulum 01.' },
-  { icon: CreditCard, label: 'Pembayaran', message: 'Assalamualaikum, saya ingin bertanya tentang Pembayaran/Syahriyah di MDTA Miftahul Ulum 01.' },
-  { icon: AlertCircle, label: 'Pengaduan', message: 'Assalamualaikum, saya ingin menyampaikan pengaduan terkait MDTA Miftahul Ulum 01.' },
-  { icon: HelpCircle, label: 'Layanan Lainnya', message: 'Assalamualaikum, saya ingin bertanya seputar MDTA Miftahul Ulum 01.' },
+  { icon: GraduationCap, labelKey: 'wa.services.ppdb', message: 'Assalamualaikum, saya ingin bertanya tentang Informasi PPDB (Pendaftaran Santri Baru) di MDTA Miftahul Ulum 01.' },
+  { icon: FileText, labelKey: 'wa.services.administration', message: 'Assalamualaikum, saya ingin bertanya tentang Administrasi di MDTA Miftahul Ulum 01.' },
+  { icon: CreditCard, labelKey: 'wa.services.payment', message: 'Assalamualaikum, saya ingin bertanya tentang Pembayaran/Syahriyah di MDTA Miftahul Ulum 01.' },
+  { icon: AlertCircle, labelKey: 'wa.services.complaint', message: 'Assalamualaikum, saya ingin menyampaikan pengaduan terkait MDTA Miftahul Ulum 01.' },
+  { icon: HelpCircle, labelKey: 'wa.services.other', message: 'Assalamualaikum, saya ingin bertanya seputar MDTA Miftahul Ulum 01.' },
 ]
 
 export default function WhatsAppButton() {
   const [showMenu, setShowMenu] = useState(false)
+  const { t } = useLanguage()
   const { data: settingsData } = useQuery({
     queryKey: ['settings'],
     queryFn: () => fetch('/api/settings').then(r => r.json()),
@@ -58,7 +62,7 @@ export default function WhatsAppButton() {
               <div className="bg-gradient-to-r from-green-500 to-green-600 p-4 text-white relative">
                 <button
                   onClick={() => setShowMenu(false)}
-                  aria-label="Tutup menu"
+                  aria-label={t('common.close')}
                   className="absolute top-3 right-3 text-white/70 hover:text-white"
                 >
                   <X className="h-4 w-4" />
@@ -66,8 +70,8 @@ export default function WhatsAppButton() {
                 <div className="flex items-center gap-2">
                   <MessageCircle className="h-5 w-5" />
                   <div>
-                    <p className="font-bold text-sm">Hubungi Kami</p>
-                    <p className="text-xs text-green-100">Pilih layanan yang Anda butuhkan</p>
+                    <p className="font-bold text-sm">{t('wa.contactUs')}</p>
+                    <p className="text-xs text-green-100">{t('wa.chooseService')}</p>
                   </div>
                 </div>
               </div>
@@ -77,7 +81,7 @@ export default function WhatsAppButton() {
                   const Icon = opt.icon
                   return (
                     <button
-                      key={opt.label}
+                      key={opt.labelKey}
                       onClick={() => handleServiceClick(opt.message)}
                       className="w-full flex items-center gap-3 px-4 py-3 hover:bg-green-50 transition-colors text-left group"
                     >
@@ -85,7 +89,7 @@ export default function WhatsAppButton() {
                         <Icon className="h-4 w-4 text-green-600" />
                       </div>
                       <span className="text-sm font-medium text-[#404944] group-hover:text-green-700">
-                        {opt.label}
+                        {t(opt.labelKey)}
                       </span>
                     </button>
                   )
@@ -110,7 +114,7 @@ export default function WhatsAppButton() {
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ delay: 1, type: 'spring', stiffness: 200 }}
-        aria-label="Hubungi via WhatsApp"
+        aria-label={t('wa.contactVia')}
       >
         {showMenu ? <X className="h-7 w-7" /> : <MessageCircle className="h-7 w-7" />}
         {!showMenu && (

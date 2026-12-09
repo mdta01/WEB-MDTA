@@ -5,6 +5,7 @@ import { NotificationManager } from "@/components/layout/NotificationManager";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import VisitorTracker from "@/components/layout/VisitorTracker";
 import { ThemeProvider } from "next-themes";
+import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import AdsterraAds from "@/components/ads/AdsterraAds";
 import { getOrganizationSchema, getWebsiteSchema } from "@/lib/structured-data";
 
@@ -218,6 +219,10 @@ export default async function RootLayout({
       </head>
       <body className="antialiased bg-background text-foreground font-body" suppressHydrationWarning>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
+        {/* LanguageProvider — ID/EN UI switcher. Persists choice in localStorage,
+            auto-detects browser language on first visit, syncs <html lang>.
+            Mounted at root so every public component can use useLanguage(). */}
+        <LanguageProvider>
         {children}
         {/* Visitor traffic tracker — fires on every route change, sends
             fire-and-forget POST to /api/track-visitor. Mounted at root so
@@ -250,6 +255,7 @@ export default async function RootLayout({
             });
           }
         `}} />
+        </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

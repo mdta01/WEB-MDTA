@@ -11,49 +11,51 @@ import { useAppStore, type PageSection } from '@/store/useAppStore'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { SmartImage, pickImage } from '@/components/ui/smart-image'
 import { LQIP } from '@/lib/lqip'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
-type NavItem = { label: string; page: PageSection; icon: React.ElementType }
+type NavItem = { labelKey: string; page: PageSection; icon: React.ElementType }
 
-const navGroups: { group: string; items: NavItem[] }[] = [
+// Nav labels are dictionary keys (e.g. 'section.berita') translated via t()
+// so the whole menu switches between Bahasa Indonesia and English.
+const navGroups: { groupKey: string; items: NavItem[] }[] = [
   {
-    group: 'Utama',
+    groupKey: 'nav.group.main',
     items: [
-      { label: 'Beranda', page: 'beranda', icon: Home },
-      { label: 'Profil', page: 'profil', icon: Info },
-      { label: 'Program', page: 'program', icon: BookOpen },
-      { label: 'Kelembagaan', page: 'kelembagaan', icon: Building2 },
+      { labelKey: 'section.beranda', page: 'beranda', icon: Home },
+      { labelKey: 'section.profil', page: 'profil', icon: Info },
+      { labelKey: 'section.program', page: 'program', icon: BookOpen },
+      { labelKey: 'section.kelembagaan', page: 'kelembagaan', icon: Building2 },
     ],
   },
   {
-    group: 'Informasi',
+    groupKey: 'nav.group.info',
     items: [
-      { label: 'Berita', page: 'berita', icon: Newspaper },
-      { label: 'Pengumuman', page: 'pengumuman', icon: Megaphone },
-      { label: 'Prestasi', page: 'prestasi', icon: Award },
-      { label: 'Galeri', page: 'galeri', icon: ImageIcon },
-      { label: 'Dakwah', page: 'dakwah', icon: BookMarked },
+      { labelKey: 'section.berita', page: 'berita', icon: Newspaper },
+      { labelKey: 'section.pengumuman', page: 'pengumuman', icon: Megaphone },
+      { labelKey: 'section.prestasi', page: 'prestasi', icon: Award },
+      { labelKey: 'section.galeri', page: 'galeri', icon: ImageIcon },
+      { labelKey: 'section.dakwah', page: 'dakwah', icon: BookMarked },
     ],
   },
   {
-    group: 'Layanan',
+    groupKey: 'nav.group.services',
     items: [
-      { label: 'Pendaftaran (PPDB)', page: 'ppdb', icon: GraduationCap },
-      { label: 'Wali Santri', page: 'wali-santri', icon: Users },
-      { label: 'Alumni', page: 'alumni', icon: Users },
-      { label: 'FAQ', page: 'faq', icon: HelpCircle },
-      { label: 'Download', page: 'download', icon: Download },
-      { label: 'Kontak', page: 'kontak', icon: Phone },
+      { labelKey: 'section.ppdb', page: 'ppdb', icon: GraduationCap },
+      { labelKey: 'section.wali-santri', page: 'wali-santri', icon: Users },
+      { labelKey: 'section.alumni', page: 'alumni', icon: Users },
+      { labelKey: 'section.faq', page: 'faq', icon: HelpCircle },
+      { labelKey: 'section.download', page: 'download', icon: Download },
+      { labelKey: 'section.kontak', page: 'kontak', icon: Phone },
     ],
   },
 ]
 
-// Flatten navItems for desktop nav (preserves original order)
-const navItems: { label: string; page: PageSection }[] = navGroups.flatMap(g => g.items)
-
 export default function Header() {
   const { currentPage, setCurrentPage, setSearchQuery } = useAppStore()
+  const { t } = useLanguage()
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -149,19 +151,20 @@ export default function Header() {
                 variant="ghost"
                 size="icon"
                 onClick={handleSearch}
-                aria-label="Cari"
+                aria-label={t('common.search')}
                 className="text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] dark:text-[#f5f5f0] dark:hover:bg-[#064e3b]/30 h-10 w-10 sm:h-11 sm:w-11 rounded-full transition-all duration-300"
               >
                 <Search className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
               </Button>
               <ThemeToggle />
+              <LanguageSwitcher />
               {/* Hamburger menu — hidden on mobile (use bottom nav), visible on desktop */}
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger asChild>
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Buka menu navigasi"
+                    aria-label={t('header.openMenu')}
                     className="hidden lg:flex text-[#003527] hover:text-[#064e3b] hover:bg-[#f5f3ef] dark:text-[#f5f5f0] dark:hover:bg-[#064e3b]/30 hover:scale-110 h-11 w-11 rounded-full transition-all duration-300"
                   >
                     <Menu className="h-5 w-5" />
@@ -180,7 +183,7 @@ export default function Header() {
                     <button
                       onClick={() => setMobileOpen(false)}
                       className="absolute top-3 right-3 w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#b0f0d6] hover:text-white transition-colors z-10"
-                      aria-label="Tutup menu"
+                      aria-label={t('header.closeMenu')}
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -209,10 +212,10 @@ export default function Header() {
                   {/* Nav items — parchment bg (konsisten dengan halaman utama) */}
                   <div className="flex-1 overflow-y-auto py-3 bg-[#fbf9f5]">
                     {navGroups.map((group) => (
-                      <div key={group.group} className="mb-3">
+                      <div key={group.groupKey} className="mb-3">
                         {/* Group label — gold accent */}
                         <p className="text-[10px] font-bold uppercase tracking-widest text-[#895033] px-5 py-2">
-                          {group.group}
+                          {t(group.groupKey)}
                         </p>
                         {/* Nav items */}
                         {group.items.map((item) => {
@@ -229,7 +232,7 @@ export default function Header() {
                               }`}
                             >
                               <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#ffe088]' : 'text-[#003527]/70'}`} />
-                              <span>{item.label}</span>
+                              <span>{t(item.labelKey)}</span>
                               {/* Active indicator — gold left bar */}
                               {isActive && (
                                 <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r bg-[#cca72f]" />
@@ -282,7 +285,7 @@ export default function Header() {
     <nav
       className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-[#ffffff] border-t border-[#e4e2de] shadow-premium-lg"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-      aria-label="Navigasi cepat"
+      aria-label={t('header.quickNav')}
     >
       {/* Top gold accent */}
       <div className="h-0.5 bg-gradient-to-r from-transparent via-[#cca72f]/60 to-transparent" />
@@ -292,17 +295,18 @@ export default function Header() {
           Inactive items show icon only (cleaner, less cramped on small screens). */}
       <div className="grid grid-cols-5 min-h-[56px]">
         {[
-          { label: 'Beranda', page: 'beranda' as PageSection, icon: Home },
-          { label: 'Berita', page: 'berita' as PageSection, icon: Newspaper },
-          { label: 'Pengumuman', page: 'pengumuman' as PageSection, icon: Megaphone },
-          { label: 'Galeri', page: 'galeri' as PageSection, icon: ImageIcon },
-          { label: 'Menu', page: null, icon: Menu },
+          { labelKey: 'section.beranda', page: 'beranda' as PageSection, icon: Home },
+          { labelKey: 'section.berita', page: 'berita' as PageSection, icon: Newspaper },
+          { labelKey: 'section.pengumuman', page: 'pengumuman' as PageSection, icon: Megaphone },
+          { labelKey: 'section.galeri', page: 'galeri' as PageSection, icon: ImageIcon },
+          { labelKey: 'common.menu', page: null, icon: Menu },
         ].map((item) => {
           const Icon = item.icon
           const isActive = item.page && currentPage === item.page
+          const label = t(item.labelKey)
           return (
             <button
-              key={item.label}
+              key={item.labelKey}
               onClick={() => {
                 if (item.page) {
                   handleNav(item.page)
@@ -316,7 +320,7 @@ export default function Header() {
                   ? 'text-[#003527]'
                   : 'text-[#404944] hover:text-[#003527]'
               }`}
-              aria-label={item.label}
+              aria-label={label}
               aria-current={isActive ? 'page' : undefined}
             >
               {/* Active indicator dot */}
@@ -327,7 +331,7 @@ export default function Header() {
               {/* Label only on active item — reduces clutter on small screens.
                   Inactive items: icon only (cleaner, easier to scan). */}
               {isActive && (
-                <span className="text-[10px] font-semibold leading-none">{item.label}</span>
+                <span className="text-[10px] font-semibold leading-none">{label}</span>
               )}
             </button>
           )

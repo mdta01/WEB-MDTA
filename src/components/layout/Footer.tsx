@@ -1,9 +1,11 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Facebook, Instagram, Youtube, MapPin, Phone, Mail, Clock } from 'lucide-react'
+import { Facebook, Instagram, Youtube, MapPin, Phone, Mail, Clock, Send } from 'lucide-react'
 import { SmartImage, pickImage } from '@/components/ui/smart-image'
 import { LQIP } from '@/lib/lqip'
+import NewsletterForm from '@/components/newsletter/NewsletterForm'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 const socialLinks = [
   { icon: Facebook, label: 'Facebook', key: 'madrasah_facebook' },
@@ -12,6 +14,8 @@ const socialLinks = [
 ]
 
 export default function Footer() {
+  const { t } = useLanguage()
+
   const { data: settingsData } = useQuery({
     queryKey: ['settings'],
     queryFn: () => fetch('/api/settings').then(r => r.json()),
@@ -38,6 +42,36 @@ export default function Footer() {
       <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-[#cca72f]/10 rounded-full blur-3xl pointer-events-none" aria-hidden />
 
       <div className="container mx-auto px-4 py-14 relative">
+        {/* ============ Newsletter Band — berlangganan info madrasah ============ */}
+        <section
+          aria-labelledby="newsletter-heading"
+          className="relative mb-12 overflow-hidden rounded-2xl border border-[#cca72f]/25 bg-gradient-to-br from-[#064e3b]/80 via-[#003527]/60 to-[#064e3b]/50 p-6 sm:p-8 shadow-premium-lg"
+        >
+          {/* Gold top strip */}
+          <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-[#cca72f] to-transparent" aria-hidden />
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            {/* Text */}
+            <div className="max-w-md">
+              <h2
+                id="newsletter-heading"
+                className="flex items-center gap-2.5 text-lg sm:text-xl font-bold text-white"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#cca72f]/20 border border-[#cca72f]/30">
+                  <Send className="h-4 w-4 text-[#ffe088]" />
+                </span>
+                {t('newsletter.title')}
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#b0f0d6]/90">
+                {t('newsletter.desc')}
+              </p>
+            </div>
+            {/* Form */}
+            <div className="lg:pl-6">
+              <NewsletterForm />
+            </div>
+          </div>
+        </section>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
           {/* Tentang Kami */}
           <div>
@@ -69,7 +103,7 @@ export default function Footer() {
           <div>
             <h3 className="font-bold text-white text-lg mb-5 flex items-center gap-2">
               <div className="w-1.5 h-6 bg-gradient-to-b from-[#cca72f] to-[#895033] rounded-full" />
-              Kontak
+              {t('footer.contact')}
             </h3>
             <ul className="space-y-3">
               <li className="flex items-start gap-2 text-sm group">
@@ -103,10 +137,10 @@ export default function Footer() {
           <div>
             <h3 className="font-bold text-white text-lg mb-5 flex items-center gap-2">
               <div className="w-1.5 h-6 bg-gradient-to-b from-[#cca72f] to-[#895033] rounded-full" />
-              Media Sosial
+              {t('footer.socialMedia')}
             </h3>
             <p className="text-[#b0f0d6]/90 text-sm mb-5 leading-relaxed">
-              Ikuti kami di media sosial untuk informasi terkini.
+              {t('footer.followUs')}
             </p>
             <div className="flex gap-3">
               {socialLinks.map((social) => (
@@ -130,7 +164,7 @@ export default function Footer() {
       <div className="border-t border-[#064e3b]/60 backdrop-blur-sm relative">
         <div className="container mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="text-[#b0f0d6]/80 text-xs">
-            &copy; {new Date().getFullYear()} {madrasahName}. Hak cipta dilindungi.
+            &copy; {new Date().getFullYear()} {madrasahName}. {t('footer.rightsReserved')}
           </p>
           <p className="text-[#ffe088]/80 text-xs font-medium">
             {getSetting('madrasah_copyright') || 'Mencetak Generasi Muslim yang Berilmu & Berakhlak Mulia'}

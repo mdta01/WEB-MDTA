@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import {
   Newspaper, Megaphone, Users, GraduationCap, Trophy, Calendar,
-  Image as ImageIcon, MessageSquare, Mail, FileText, BookOpen, Download,
+  Image as ImageIcon, MessageSquare, Mail, MailOpen, FileText, BookOpen, Download,
   Clock, Star, CheckCircle, AlertCircle, Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -163,6 +163,15 @@ export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     },
   })
 
+  const { data: newsletterData } = useQuery({
+    queryKey: ['admin', 'newsletter'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/newsletter')
+      if (!res.ok) return null
+      return res.json()
+    },
+  })
+
   // Calculate stats
   const news = Array.isArray(newsData) ? newsData : []
   const announcements = Array.isArray(announcementsData) ? announcementsData : []
@@ -283,6 +292,14 @@ export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       color: 'bg-pink-600',
       delay: 0.55,
       onClick: () => onNavigate('ppdb'),
+    },
+    {
+      title: 'Newsletter',
+      value: newsletterData?.stats?.active ?? 0,
+      icon: <MailOpen className="h-6 w-6 text-white" />,
+      color: 'bg-teal-700',
+      delay: 0.6,
+      onClick: () => onNavigate('newsletter'),
     },
   ]
 

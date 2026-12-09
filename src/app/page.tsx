@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, useEffect, useCallback, Suspense, lazy, useSyncExternalStore } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import { useAppStore } from '@/store/useAppStore'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 import WhatsAppButton from '@/components/layout/WhatsAppButton'
@@ -34,14 +35,8 @@ const KontakSection = lazy(() => import('@/components/sections/KontakSection'))
 const FAQSection = lazy(() => import('@/components/sections/FAQSection'))
 const SearchSection = lazy(() => import('@/components/sections/SearchSection'))
 
-const sectionLabels: Record<string, string> = {
-  beranda: 'Beranda', profil: 'Profil', program: 'Program',
-  berita: 'Berita', prestasi: 'Prestasi', galeri: 'Galeri',
-  pengumuman: 'Pengumuman', ppdb: 'PPDB', download: 'Download',
-  dakwah: 'Dakwah & Kajian', kelembagaan: 'Kelembagaan',
-  alumni: 'Alumni', 'wali-santri': 'Wali Santri',
-  kontak: 'Kontak', faq: 'FAQ', search: 'Pencarian',
-}
+// Section labels now come from the i18n dictionary via useLanguage().sectionLabel()
+// (keys `section.<page>`), replacing the old hardcoded Indonesian map.
 
 // Loading fallback — minimal skeleton while section chunk loads
 function SectionLoading() {
@@ -141,6 +136,7 @@ function SectionRenderer() {
 
 export default function Home() {
   const { currentPage } = useAppStore()
+  const { t, sectionLabel } = useLanguage()
   // mounted state — prevents hydration mismatch (error 418) caused by
   // React Query's client-side cache. On server, useQuery returns isLoading=true
   // (skeleton shows). On client hydration, if cached data exists, isLoading=false
@@ -206,7 +202,7 @@ export default function Home() {
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[#003527] focus:text-white focus:rounded-lg focus:shadow-lg"
         >
-          Lewati ke konten utama
+          {t('skip.toContent')}
         </a>
         <Header />
         <LiveAnnouncement />
@@ -228,13 +224,13 @@ export default function Home() {
             <>
               {/* sr-only h1 for screen readers — announces current section */}
               <h1 className="sr-only">
-                {(sectionLabels[currentPage] || 'Beranda')} — MDTA Miftahul Ulum 01
+                {sectionLabel(currentPage) || sectionLabel('beranda')} — MDTA Miftahul Ulum 01
               </h1>
               {/* aria-live region — announces section transitions to screen readers.
                   When currentPage changes, the message updates and polite assertiveness
                   queues the announcement without interrupting the user. */}
               <div aria-live="polite" className="sr-only">
-                Memuat {sectionLabels[currentPage] || 'Beranda'}
+                {t('a11y.nowLoading', { section: sectionLabel(currentPage) || sectionLabel('beranda') })}
               </div>
               <Breadcrumbs />
               <SectionRenderer />

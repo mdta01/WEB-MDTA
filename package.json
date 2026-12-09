@@ -10,6 +10,7 @@
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
+    "db:local": "mkdir -p db && sed -E 's/ @db\\.[A-Za-z0-9]+(\\([^)]*\\))?//g; /directUrl/d' prisma/schema.prisma | sed 's/provider  = \"postgresql\"/provider = \"sqlite\"/' > prisma/schema.local.prisma && prisma db push --schema prisma/schema.local.prisma --skip-generate && prisma generate --schema prisma/schema.local.prisma && npx tsx prisma/seed.ts",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
     "db:seed": "npx tsx prisma/seed.ts"
