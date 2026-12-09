@@ -2,6 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
 import { notifyAnnouncementUpdate } from '@/lib/notification-broadcast'
+import { WS_CATEGORIES } from '@/lib/wali-santri-categories'
+
+// Allowed values for Announcement.category (revision #7 — wali santri scope).
+const ALLOWED_CATEGORIES = WS_CATEGORIES.map((c) => c.value)
+function normalizeCategory(v: unknown): string | undefined {
+  if (v === undefined) return undefined // don't touch field if not provided
+  return typeof v === 'string' && ALLOWED_CATEGORIES.includes(v as never)
+    ? v
+    : 'umum'
+}
 
 export async function GET(
   _request: NextRequest,
@@ -48,6 +58,13 @@ export async function PUT(
       } else {
         body.attachmentType = null
       }
+    }
+
+    // Normalize category if provided — validate against the 4 allowed values
+    // (revision #7). Unknown values fall back to 'umum'.
+    const normalizedCategory = normalizeCategory(body.category)
+    if (normalizedCategory !== undefined) {
+      body.category = normalizedCategory
     }
 
     const announcement = await db.announcement.update({

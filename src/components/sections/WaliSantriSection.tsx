@@ -7,7 +7,7 @@ import {
   Send, Clock, AlertCircle, MapPin, X, Megaphone, ChevronRight,
   FileText, Eye, Download,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,9 +17,16 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogTitle, DialogClose } from '@/components/ui/dialog'
 import { MarkdownRenderer } from '@/components/sections/MarkdownRenderer'
-import { EmptyState, EmptyStateCard } from '@/components/ui/empty-state'
+import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store/useAppStore'
+import { saveScrollForModal, useAppStore } from '@/store/useAppStore'
+import { wsCategoryLabel } from '@/lib/wali-santri-categories'
+
+type WaliAnnouncement = {
+  id: string; title: string; content?: string; type: string; createdAt: string;
+  attachmentUrl?: string | null; attachmentType?: string | null; priority?: number;
+  category?: string | null
+}
 
 export default function WaliSantriSection() {
   const { setCurrentPage } = useAppStore()
@@ -27,7 +34,30 @@ export default function WaliSantriSection() {
     name: '', email: '', type: 'saran', message: '',
   })
   const [submitting, setSubmitting] = useState(false)
-  const [selectedAnnouncement, setSelectedAnnouncement] = useState<{ id: string; title: string; content?: string; type: string; createdAt: string } | null>(null)
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState<WaliAnnouncement | null>(null)
+
+  // History management — Android/WebView back button closes the modal instead of
+  // exiting the app (mirrors BeritaSection)
+  useEffect(() => {
+    const handlePopstate = () => setSelectedAnnouncement(null)
+    window.addEventListener('popstate', handlePopstate)
+    return () => window.removeEventListener('popstate', handlePopstate)
+  }, [])
+
+  const openAnnouncement = (a: typeof selectedAnnouncement) => {
+    saveScrollForModal() // Save scroll position — restored on back
+    setSelectedAnnouncement(a)
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ modal: 'wali-announcement', id: a?.id }, '')
+    }
+  }
+
+  const closeAnnouncement = () => {
+    setSelectedAnnouncement(null)
+    if (typeof window !== 'undefined' && window.history.state?.modal) {
+      window.history.back() // Consume the pushed entry — no stale modal state
+    }
+  }
 
   const { data: paymentsData, isLoading: paymentsLoading } = useQuery({
     queryKey: ['payments'],
@@ -141,13 +171,13 @@ export default function WaliSantriSection() {
                     </div>
                   ) : announcements.length > 0 ? (
                     <div className="space-y-2.5">
-                      {announcements.map((a: { id: string; title: string; content?: string; type: string; createdAt: string }, idx: number) => {
+                      {announcements.map((a: WaliAnnouncement, idx: number) => {
                         const isRecent = idx < 2
                         return (
                           <button
                             key={a.id}
                             type="button"
-                            onClick={() => setSelectedAnnouncement(a)}
+                            onClick={() => openAnnouncement(a)}
                             className={`w-full text-left flex items-start gap-3 p-3 rounded-lg transition-all cursor-pointer group border-2 ${
                               isRecent
                                 ? 'bg-[#003527]/5 hover:bg-[#003527]/8 border-[#003527]/20'
@@ -161,8 +191,12 @@ export default function WaliSantriSection() {
                             </div>
 
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 mb-0.5">
+                              <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                                 <p className="text-sm font-semibold text-[#003527] leading-tight">{a.title}</p>
+                                {/* Category badge (revision #7) */}
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#003527]/8 text-[#003527] text-[9px] font-semibold uppercase tracking-wide shrink-0 border border-[#003527]/15">
+                                  {wsCategoryLabel(a.category)}
+                                </span>
                                 {isRecent && (
                                   <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#cca72f] text-[#003527] text-[9px] font-bold uppercase tracking-wide shrink-0 border border-[#003527]">
                                     Baru
@@ -385,8 +419,11 @@ export default function WaliSantriSection() {
       </div>
 
       {/* Announcement Detail Dialog — buka pengumuman penuh dengan MarkdownRenderer */}
-      <Dialog open={!!selectedAnnouncement} onOpenChange={() => setSelectedAnnouncement(null)}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto" showCloseButton={false}>
+      <Dialog open={!!selectedAnnouncement} onOpenChange={(open) => { if (!open) closeAnnouncement() }}>
+        <DialogContent
+          className="max-w-2xl max-h-[80vh] overflow-y-auto max-sm:fixed max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:h-full max-sm:w-full max-sm:rounded-none max-sm:top-0 max-sm:left-0 max-sm:translate-y-0 max-sm:[transform:none] max-sm:p-5"
+          showCloseButton={false}
+        >
           <DialogClose asChild>
             <Button variant="ghost" size="icon" aria-label="Tutup" className="absolute right-4 top-4 z-10">
               <X className="h-4 w-4" />
@@ -397,9 +434,13 @@ export default function WaliSantriSection() {
               <DialogTitle className="text-xl font-bold text-[#003527] pr-8">
                 {selectedAnnouncement.title}
               </DialogTitle>
-              <div className="flex items-center gap-3 mt-2">
+              <div className="flex items-center gap-3 mt-2 flex-wrap">
                 <Badge className="bg-[#cca72f]/20 text-[#895033] capitalize">
                   {selectedAnnouncement.type || 'pengumuman'}
+                </Badge>
+                {/* Category badge (revision #7) */}
+                <Badge className="bg-[#003527]/8 text-[#003527] border border-[#003527]/15">
+                  {wsCategoryLabel(selectedAnnouncement.category)}
                 </Badge>
                 <span className="text-xs text-[#404944]/80 flex items-center gap-1">
                   <Calendar className="h-3 w-3" />
@@ -413,9 +454,9 @@ export default function WaliSantriSection() {
               </div>
 
               {/* Attachment — Surat Pengumuman (image or PDF) */}
-              {(selectedAnnouncement as { attachmentUrl?: string; attachmentType?: string }).attachmentUrl && (
+              {selectedAnnouncement.attachmentUrl && (
                 <div className="mt-4 pt-4 border-t border-[#e4e2de]">
-                  {(selectedAnnouncement as { attachmentType?: string }).attachmentType === 'image' ? (
+                  {selectedAnnouncement.attachmentType === 'image' ? (
                     <div className="space-y-2">
                       <p className="text-xs font-semibold text-[#895033] uppercase tracking-wide flex items-center gap-1.5">
                         <FileText className="h-3 w-3" />
@@ -423,14 +464,14 @@ export default function WaliSantriSection() {
                       </p>
                       <div className="rounded-lg overflow-hidden border-2 border-[#e4e2de] shadow-premium bg-[#fbf9f5]">
                         <img
-                          src={(selectedAnnouncement as { attachmentUrl?: string }).attachmentUrl}
+                          src={selectedAnnouncement.attachmentUrl}
                           alt={`Surat pengumuman: ${selectedAnnouncement.title}`}
                           loading="lazy"
                           className="w-full h-auto object-contain max-h-[500px]"
                         />
                       </div>
                       <a
-                        href={(selectedAnnouncement as { attachmentUrl?: string }).attachmentUrl}
+                        href={selectedAnnouncement.attachmentUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         download
@@ -448,7 +489,7 @@ export default function WaliSantriSection() {
                       </p>
                       <div className="flex items-center gap-2">
                         <a
-                          href={(selectedAnnouncement as { attachmentUrl?: string }).attachmentUrl}
+                          href={selectedAnnouncement.attachmentUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#003527]/8 text-[#003527] text-xs font-semibold hover:bg-[#003527]/12 transition-colors"
@@ -457,7 +498,7 @@ export default function WaliSantriSection() {
                           Lihat PDF
                         </a>
                         <a
-                          href={(selectedAnnouncement as { attachmentUrl?: string }).attachmentUrl}
+                          href={selectedAnnouncement.attachmentUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           download

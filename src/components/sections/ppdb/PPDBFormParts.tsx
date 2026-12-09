@@ -16,9 +16,10 @@ import { useId, isValidElement, cloneElement, type ReactElement } from 'react'
  * Includes:
  *  - STEPS constant + ProgressIndicator (top of form, clickable)
  *  - StepHeader (icon + title + subtitle for each step)
+ *  - SubHeading (lighter sub-section heading, e.g. "B. Asal Sekolah")
  *  - Field (label + input wrapper with inline error/hint)
  *  - PreviewSection / PreviewRow (live summary on step 3)
- *  - formatDate / formatGender helpers
+ *  - formatDate / formatGender / formatStatus helpers
  *
  * Berkas (file upload) step has been removed — files are now handled
  * offline by the panitia. The BerkasPreview component was deleted along
@@ -30,15 +31,15 @@ import { useId, isValidElement, cloneElement, type ReactElement } from 'react'
 // ============ Step definitions ============
 
 export const STEPS = [
-  { id: 0, label: 'Data Diri', icon: User, short: 'Diri' },
-  { id: 1, label: 'Orang Tua', icon: Users, short: 'Wali' },
-  { id: 2, label: 'Konfirmasi', icon: CheckCircle2, short: 'Kirim' },
+  { id: 0, label: 'Data Calon Santri', icon: User, short: 'Santri' },
+  { id: 1, label: 'Data Orang Tua', icon: Users, short: 'Orang Tua' },
+  { id: 2, label: 'Konfirmasi & Kirim', icon: CheckCircle2, short: 'Kirim' },
 ] as const
 
 // ============ Progress Indicator ============
 
 /**
- * ProgressIndicator — 4 clickable step circles connected by animated lines.
+ * ProgressIndicator — 3 clickable step circles connected by animated lines.
  *
  * States per circle:
  *  - completed (idx < current): filled emerald + CheckCircle2 icon, clickable
@@ -152,6 +153,37 @@ export function StepHeader({
         </h4>
         <p className="text-xs text-[#404944] font-body">{subtitle}</p>
       </div>
+    </div>
+  )
+}
+
+// ============ Sub-section heading (e.g. "B. Asal Sekolah") ============
+
+/**
+ * SubHeading — lighter section divider used inside a step (between the
+ * StepHeader and its fields). Mirrors the PreviewSection header styling
+ * (gold icon + uppercase tracking title) with an optional right-aligned hint.
+ */
+export function SubHeading({
+  icon: Icon,
+  title,
+  hint,
+}: {
+  icon: React.ElementType
+  title: string
+  hint?: string
+}) {
+  return (
+    <div className="flex items-center gap-2 pb-2 border-b border-[#e4e2de]">
+      <span className="p-1.5 rounded-lg bg-[#064e3b]/10 shrink-0">
+        <Icon className="h-4 w-4 text-[#cca72f]" />
+      </span>
+      <h5 className="text-sm font-semibold text-[#003527] font-body uppercase tracking-wider">
+        {title}
+      </h5>
+      {hint && (
+        <span className="ml-auto text-[11px] text-[#404944]/70 font-body">{hint}</span>
+      )}
     </div>
   )
 }
@@ -284,4 +316,13 @@ export function formatDate(d: string): string {
 export function formatGender(g: string): string {
   if (!g) return ''
   return g === 'laki-laki' ? 'Laki-laki' : g === 'perempuan' ? 'Perempuan' : g
+}
+
+/**
+ * formatStatus — renders the parent status value ('hidup' / 'meninggal')
+ * as its display form ('Hidup' / 'Meninggal') for the step-3 preview.
+ */
+export function formatStatus(s: string): string {
+  if (!s) return ''
+  return s === 'meninggal' ? 'Meninggal' : 'Hidup'
 }

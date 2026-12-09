@@ -31,6 +31,7 @@ export default function PushNotifManager() {
   const [body, setBody] = useState('')
   const [url, setUrl] = useState('/')
   const [tag, setTag] = useState('mdta-push')
+  const [priority, setPriority] = useState<'normal' | 'high'>('normal')
   const [history, setHistory] = useState<Array<{
     title: string
     body: string
@@ -50,7 +51,7 @@ export default function PushNotifManager() {
   })
 
   const sendMutation = useMutation({
-    mutationFn: async (payload: { title: string; body: string; url?: string; tag?: string }) => {
+    mutationFn: async (payload: { title: string; body: string; url?: string; tag?: string; priority?: 'high' | 'normal' }) => {
       const res = await fetch('/api/notifications/push', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -104,21 +105,24 @@ export default function PushNotifManager() {
       body: body.trim(),
       url: url || '/',
       tag: tag || 'mdta-push',
+      priority,
     })
   }
 
-  // Quick templates
+  // Quick templates — bracket-prefix format (revision #7)
   const templates = [
-    { label: 'Berita Baru', title: '📰 Berita Baru!', body: 'Ada berita terbaru dari MDTA Miftahul Ulum 01. Klik untuk membaca.', url: '/?page=berita' },
-    { label: 'Pengumuman', title: '📢 Pengumuman', body: 'Pengumuman penting dari madrasah. Silakan cek detailnya.', url: '/?page=pengumuman' },
-    { label: 'Event Kegiatan', title: '📅 Kegiatan Mendatang', body: 'Ada kegiatan madrasah yang akan datang. Lihat jadwal lengkap.', url: '/?page=berita' },
-    { label: 'Prestasi', title: '🏆 Prestasi Santri', body: 'Santri kami meraih prestasi lagi! Selamat keluarga besar MDTA.', url: '/?page=prestasi' },
+    { label: 'Berita Baru', title: '📰 [BERITA] Berita Baru', body: 'Ada berita terbaru dari MDTA Miftahul Ulum 01. Klik untuk membaca.', url: '/?page=berita', priority: 'normal' as const },
+    { label: 'Info Dakwah', title: '📖 [INFO DAKWAH] Dakwah Baru', body: 'Tulisan dakwah terbaru telah dipublikasikan. Silakan dibaca.', url: '/?page=dakwah', priority: 'normal' as const },
+    { label: 'Pengumuman', title: '📢 [PENGUMUMAN] Pengumuman Baru', body: 'Pengumuman penting dari madrasah. Silakan cek detailnya.', url: '/?page=pengumuman', priority: 'normal' as const },
+    { label: 'Event / Kegiatan', title: '📅 [EVENT / KEGIATAN] Agenda Baru', body: 'Ada kegiatan madrasah yang akan datang. Lihat jadwal lengkap.', url: '/?page=berita', priority: 'normal' as const },
+    { label: 'Wali Santri', title: '👨‍👩‍👧 [PENGUMUMAN WALI SANTRI] Pengumuman Baru', body: 'Pengumuman penting khusus wali santri. Segera periksa detailnya.', url: '/?page=wali-santri', priority: 'high' as const },
   ]
 
   const applyTemplate = (t: typeof templates[0]) => {
     setTitle(t.title)
     setBody(t.body)
     setUrl(t.url)
+    setPriority(t.priority)
   }
 
   const fcmCount = fcmCountData?.count || 0
@@ -233,6 +237,38 @@ export default function PushNotifManager() {
                 />
                 <p className="text-[10px] text-muted-foreground mt-0.5">
                   Halaman yang dibuka saat user klik notifikasi
+                </p>
+              </div>
+
+              {/* Priority (revision #7) — high → requireInteraction + stronger vibrate */}
+              <div>
+                <Label className="text-sm font-medium">Prioritas Notifikasi</Label>
+                <div className="flex gap-2 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => setPriority('normal')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                      priority === 'normal'
+                        ? 'bg-[#003527] text-white border-[#003527]'
+                        : 'bg-[#f5f3ef] text-[#003527] hover:bg-[#efeeea] border-[#e4e2de]'
+                    }`}
+                  >
+                    Normal (auto-dismiss)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPriority('high')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                      priority === 'high'
+                        ? 'bg-[#cca72f] text-[#003527] border-[#003527]'
+                        : 'bg-[#f5f3ef] text-[#895033] hover:bg-[#cca72f]/15 border-[#e4e2de]'
+                    }`}
+                  >
+                    🔔 Tinggi (persistent)
+                  </button>
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-0.5">
+                  Tinggi = notifikasi bertahan di layar sampai di-tutup (untuk Wali Santri).
                 </p>
               </div>
 

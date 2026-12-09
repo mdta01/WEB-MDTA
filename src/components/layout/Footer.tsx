@@ -5,7 +5,6 @@ import { Facebook, Instagram, Youtube, MapPin, Phone, Mail, Clock, Send } from '
 import { SmartImage, pickImage } from '@/components/ui/smart-image'
 import { LQIP } from '@/lib/lqip'
 import NewsletterForm from '@/components/newsletter/NewsletterForm'
-import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 const socialLinks = [
   { icon: Facebook, label: 'Facebook', key: 'madrasah_facebook' },
@@ -14,8 +13,6 @@ const socialLinks = [
 ]
 
 export default function Footer() {
-  const { t } = useLanguage()
-
   const { data: settingsData } = useQuery({
     queryKey: ['settings'],
     queryFn: () => fetch('/api/settings').then(r => r.json()),
@@ -59,10 +56,10 @@ export default function Footer() {
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#cca72f]/20 border border-[#cca72f]/30">
                   <Send className="h-4 w-4 text-[#ffe088]" />
                 </span>
-                {t('newsletter.title')}
+                Newsletter Madrasah
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-[#b0f0d6]/90">
-                {t('newsletter.desc')}
+                Dapatkan informasi kegiatan, pengumuman PPDB, dan agenda terbaru langsung di email Anda. Tanpa spam — berhenti berlangganan kapan saja.
               </p>
             </div>
             {/* Form */}
@@ -103,7 +100,7 @@ export default function Footer() {
           <div>
             <h3 className="font-bold text-white text-lg mb-5 flex items-center gap-2">
               <div className="w-1.5 h-6 bg-gradient-to-b from-[#cca72f] to-[#895033] rounded-full" />
-              {t('footer.contact')}
+              Kontak
             </h3>
             <ul className="space-y-3">
               <li className="flex items-start gap-2 text-sm group">
@@ -137,10 +134,10 @@ export default function Footer() {
           <div>
             <h3 className="font-bold text-white text-lg mb-5 flex items-center gap-2">
               <div className="w-1.5 h-6 bg-gradient-to-b from-[#cca72f] to-[#895033] rounded-full" />
-              {t('footer.socialMedia')}
+              Media Sosial
             </h3>
             <p className="text-[#b0f0d6]/90 text-sm mb-5 leading-relaxed">
-              {t('footer.followUs')}
+              Ikuti kami di media sosial untuk informasi terkini.
             </p>
             <div className="flex gap-3">
               {socialLinks.map((social) => (
@@ -164,7 +161,7 @@ export default function Footer() {
       <div className="border-t border-[#064e3b]/60 backdrop-blur-sm relative">
         <div className="container mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="text-[#b0f0d6]/80 text-xs">
-            &copy; {new Date().getFullYear()} {madrasahName}. {t('footer.rightsReserved')}
+            &copy; {new Date().getFullYear()} {madrasahName}. Hak cipta dilindungi.
           </p>
           <p className="text-[#ffe088]/80 text-xs font-medium">
             {getSetting('madrasah_copyright') || 'Mencetak Generasi Muslim yang Berilmu & Berakhlak Mulia'}

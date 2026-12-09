@@ -4,7 +4,7 @@ import { ChevronRight, Home } from 'lucide-react'
 import { useAppStore, type PageSection } from '@/store/useAppStore'
 import { getBreadcrumbSchema } from '@/lib/structured-data'
 import { useSyncExternalStore } from 'react'
-import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { SECTION_LABELS } from '@/lib/section-labels'
 
 /**
  * Breadcrumbs — navigation trail with JSON-LD BreadcrumbList schema.
@@ -20,9 +20,6 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
  * For SSR pages, use getBreadcrumbSchema() from structured-data.ts directly.
  */
 
-// Section labels are translated via useLanguage().sectionLabel() — dictionary
-// keys `section.<page>` (ID/EN). No hardcoded Indonesian strings here anymore.
-
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://mdta-tawangsari.vercel.app'
 
 // useSyncExternalStore — returns false on server, true on client (SSR-safe).
@@ -33,17 +30,16 @@ const getServerSnapshot = () => false
 
 export function Breadcrumbs() {
   const { currentPage, setCurrentPage } = useAppStore()
-  const { sectionLabel, t } = useLanguage()
   const mounted = useSyncExternalStore(subscribeMounted, getClientSnapshot, getServerSnapshot)
 
   // Don't render breadcrumbs on Beranda (home page) — no trail needed
   if (currentPage === 'beranda') return null
 
-  const currentLabel = sectionLabel(currentPage) || t('breadcrumb.page')
+  const currentLabel = SECTION_LABELS[currentPage] || 'Halaman'
 
   // Build breadcrumb items for JSON-LD schema
   const breadcrumbItems = [
-    { name: t('section.beranda'), url: BASE_URL },
+    { name: 'Beranda', url: BASE_URL },
     { name: currentLabel, url: `${BASE_URL}/#${currentPage}` },
   ]
 
@@ -64,16 +60,16 @@ export function Breadcrumbs() {
         />
       )}
       {/* Visible breadcrumb trail — subtle, premium styling */}
-      <nav aria-label={t('breadcrumb.nav')} className="container mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      <nav aria-label="Breadcrumb" className="container mx-auto px-4 sm:px-6 lg:px-8 pt-4">
         <ol className="flex items-center gap-1.5 text-xs text-[#404944]/80 font-body">
           <li>
             <button
               onClick={handleHome}
               className="flex items-center gap-1 hover:text-[#003527] transition-colors"
-              aria-label={t('header.backToHome')}
+              aria-label="Kembali ke Beranda"
             >
               <Home className="h-3 w-3" />
-              <span>{t('section.beranda')}</span>
+              <span>Beranda</span>
             </button>
           </li>
           <li aria-hidden className="text-[#cca72f]/60">

@@ -24,6 +24,8 @@ export interface PushPayload {
   url?: string  // URL to navigate when clicked
   tag?: string
   icon?: string
+  /** 'high' = persistent notification (requireInteraction) — used for wali santri */
+  priority?: 'high' | 'normal'
 }
 
 /**

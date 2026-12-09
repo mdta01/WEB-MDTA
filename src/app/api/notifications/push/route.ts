@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { title, body: message, url, tag, adminId } = body
+    const { title, body: message, url, tag, adminId, priority } = body
 
     if (!title || !message) {
       return NextResponse.json(
@@ -39,6 +39,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    // Normalize priority — 'high' enables persistent notifications (revision #7).
+    const normalizedPriority: 'high' | 'normal' = priority === 'high' ? 'high' : 'normal'
 
     // Prepare payload (shared between FCM and VAPID)
     const icon = '/images/logo-madin-warna.png'
@@ -57,7 +60,10 @@ export async function POST(request: NextRequest) {
         url: targetUrl,
         tag: tag || 'mdta-push',
         icon,
-        data: adminId ? { adminId } : undefined,
+        data: {
+          ...(adminId ? { adminId } : {}),
+          priority: normalizedPriority,
+        },
       }
 
       // If adminId provided, send only to that admin's tokens
@@ -98,6 +104,7 @@ export async function POST(request: NextRequest) {
         url: targetUrl,
         tag: tag || 'mdta-push',
         icon,
+        priority: normalizedPriority,
       })
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error)

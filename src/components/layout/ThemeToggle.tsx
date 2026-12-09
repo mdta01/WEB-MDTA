@@ -3,7 +3,6 @@
 import { useTheme } from 'next-themes'
 import { Sun, Moon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 /**
  * ThemeToggle — premium dark/light switcher.
@@ -19,7 +18,6 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
  */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
-  const { t } = useLanguage()
   const [mounted, setMounted] = useState(false)
 
   // Mount-detection pattern required by next-themes: useTheme() returns
@@ -40,9 +38,9 @@ export function ThemeToggle() {
     <button
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       className="theme-toggle-btn flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full text-[#003527] dark:text-[#ffe088]"
-      aria-label={isDark ? t('theme.enableLight') : t('theme.enableDark')}
+      aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
       aria-pressed={isDark}
-      title={isDark ? t('theme.light') : t('theme.dark')}
+      title={isDark ? 'Mode Terang' : 'Mode Gelap'}
       type="button"
     >
       {/* Icon wrapper with key-based remount to trigger CSS transition

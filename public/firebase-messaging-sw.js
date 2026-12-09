@@ -46,26 +46,35 @@ self.addEventListener('activate', (event) => {
 })
 
 // ===== Helper: show notification with consistent styling =====
-function showPushNotification(title, body, url, tag, icon, badge) {
+// `priority` ('high' | 'normal' | undefined) — revision #7:
+//   - 'high' OR tag starting with 'mdta-ws-' → requireInteraction + stronger vibrate
+//     (used for Pengumuman Wali Santri so parents don't miss it)
+//   - otherwise → normal auto-dismiss notification
+function showPushNotification(title, body, url, tag, icon, badge, priority) {
+  const isHighPriority = priority === 'high' || (typeof tag === 'string' && tag.indexOf('mdta-ws-') === 0)
   const options = {
     body: body || 'Ada update baru dari MDTA Miftahul Ulum 01',
     icon: icon || '/images/logo-madin-warna.png',
     badge: badge || '/images/logo-madin-warna.png',
     tag: tag || 'mdta-update',
-    // requireInteraction: false → auto-dismiss after a few seconds
-    requireInteraction: false,
+    // requireInteraction: true → notification persists on screen until user
+    // interacts with it (high-priority wali santri announcements only).
+    requireInteraction: isHighPriority,
     // renotify: true → re-alert user even if notification exists with same tag
     renotify: false,
     // silent: false → play sound + vibrate
     silent: false,
-    // vibrate pattern: 200ms on, 100ms off, 200ms on (Android only)
-    vibrate: [200, 100, 200],
+    // vibrate pattern (Android only):
+    //   high priority → triple pulse [300,120,300,120,300]
+    //   normal → standard [200,100,200]
+    vibrate: isHighPriority ? [300, 120, 300, 120, 300] : [200, 100, 200],
     // timestamp — when event occurred (for sorting in notification center)
     timestamp: Date.now(),
     // data — accessible in notificationclick event
     data: {
       url: url || '/',
       tag: tag || 'mdta-update',
+      priority: isHighPriority ? 'high' : 'normal',
       timestamp: Date.now(),
     },
     // actions — up to 2 quick actions (Android only)
@@ -103,8 +112,10 @@ if (messaging) {
     const tag = payload.notification?.tag || payload.data?.tag || 'mdta-fcm'
     const icon = payload.notification?.icon
     const badge = payload.notification?.badge
+    // Priority (revision #7): high → requireInteraction + stronger vibrate
+    const priority = payload.data?.priority || payload.notification?.priority
 
-    return showPushNotification(title, body, url, tag, icon, badge)
+    return showPushNotification(title, body, url, tag, icon, badge, priority)
   })
 }
 
@@ -149,8 +160,10 @@ self.addEventListener('push', (event) => {
   const body = data.body || data.notification?.body || 'Ada update baru'
   const url = data.url || '/'
   const tag = data.tag || data.notification?.tag || 'mdta-push'
+  // Priority (revision #7): high → requireInteraction + stronger vibrate
+  const priority = data.priority || data.data?.priority
 
-  event.waitUntil(showPushNotification(title, body, url, tag, data.icon, data.badge))
+  event.waitUntil(showPushNotification(title, body, url, tag, data.icon, data.badge, priority))
 })
 
 // ===== Notification click — open URL =====

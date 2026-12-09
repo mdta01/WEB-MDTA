@@ -1,17 +1,4 @@
 // ============================================
-// LOCAL DEV SCHEMA (SQLite) — AUTO-GENERATED, DO NOT EDIT
-// ============================================
-// Generated from prisma/schema.prisma (production = Neon PostgreSQL) by:
-//   bun run db:local
-// Purpose: lets local development run a real database (file: db/custom.db)
-// without needing Neon credentials. Differences vs production schema:
-//   - provider "sqlite" instead of "postgresql"
-//   - @db.* native type annotations stripped
-//   - directUrl removed
-// NEVER deploy with this schema — Vercel builds use prisma/schema.prisma.
-// Regenerate after any change to schema.prisma.
-
-// ============================================
 // Neon PostgreSQL Schema - READY FOR MIGRATION
 // ============================================
 // Copy this file to prisma/schema.prisma when migrating to Neon
@@ -49,6 +36,7 @@ model Announcement {
   title           String  
   content         String  
   type            String   @default("general")
+  category        String   @default("umum")
   isActive        Boolean  @default(true)
   priority        Int      @default(0)
   attachmentUrl   String? 

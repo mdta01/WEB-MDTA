@@ -60,6 +60,7 @@ import { FileUpload } from './FileUpload'
 import { RichTextEditor } from './RichTextEditor'
 import AdminDashboard from './AdminDashboard'
 import PushNotifManager from './PushNotifManager'
+import { WS_CATEGORIES, wsCategoryLabel } from '@/lib/wali-santri-categories'
 
 // --- Types ---
 
@@ -683,15 +684,32 @@ function PPDBManager() {
       toast.error('Tidak ada data untuk diexport')
       return
     }
-    const headers = ['Nama', 'Tempat Lahir', 'Tanggal Lahir', 'Nama Orang Tua', 'No. HP', 'Alamat', 'Sekolah Asal', 'Status', 'Tanggal Daftar']
+    // Revision #7 — CSV headers/fields aligned with the new PPDBRegistration
+    // schema (NIK / KK / ayah & ibu status / etc.). Order matches the detail
+    // dialog for consistency.
+    const headers = [
+      'Nama', 'NIK', 'Nomor KK', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir',
+      'Nama Sekolah', 'Kelas', 'Alamat Sekolah',
+      'Nama Ayah', 'Status Ayah', 'No. HP Ayah',
+      'Nama Ibu', 'Status Ibu', 'No. HP Ibu',
+      'Status', 'Tanggal Daftar',
+    ]
     const rows = filteredItems.map(reg => [
-      reg.name as string,
-      reg.birthPlace as string,
+      (reg.name as string) || '-',
+      (reg.nik as string) || '-',
+      (reg.nokk as string) || '-',
+      (reg.gender as string) || '-',
+      (reg.birthPlace as string) || '-',
       reg.birthDate ? new Date(reg.birthDate as string).toLocaleDateString('id-ID') : '-',
-      reg.parentName as string,
-      reg.parentPhone as string,
-      (reg.address as string) || '-',
       (reg.previousSchool as string) || '-',
+      (reg.schoolClass as string) || '-',
+      (reg.schoolAddress as string) || '-',
+      (reg.fatherName as string) || '-',
+      (reg.fatherStatus as string) || '-',
+      (reg.fatherPhone as string) || '-',
+      (reg.motherName as string) || '-',
+      (reg.motherStatus as string) || '-',
+      (reg.motherPhone as string) || '-',
       reg.status === 'accepted' ? 'Diterima' : reg.status === 'rejected' ? 'Ditolak' : 'Menunggu',
       reg.createdAt ? new Date(reg.createdAt as string).toLocaleDateString('id-ID') : '-',
     ])
@@ -1422,6 +1440,7 @@ function WaliSantriManager() {
     isActive: boolean
     attachmentUrl?: string
     attachmentType?: string
+    category: string
   } | null>(null)
   const [deleteAnnouncement, setDeleteAnnouncement] = useState<Record<string, unknown> | null>(null)
 
@@ -1548,7 +1567,7 @@ function WaliSantriManager() {
   }
 
   const openCreateAnnouncement = () => {
-    setAnnouncementForm({ title: '', content: '', priority: 0, isActive: true, attachmentUrl: '', attachmentType: '' })
+    setAnnouncementForm({ title: '', content: '', priority: 0, isActive: true, attachmentUrl: '', attachmentType: '', category: 'umum' })
   }
   const openEditAnnouncement = (a: Record<string, unknown>) => {
     setAnnouncementForm({
@@ -1559,6 +1578,7 @@ function WaliSantriManager() {
       isActive: a.isActive !== false,
       attachmentUrl: (a.attachmentUrl as string) || '',
       attachmentType: (a.attachmentType as string) || '',
+      category: (a.category as string) || 'umum',
     })
   }
 
@@ -1674,6 +1694,7 @@ function WaliSantriManager() {
                 <TableHeader>
                   <TableRow className="bg-[#f5f3ef]">
                     <TableHead>Judul</TableHead>
+                    <TableHead>Kategori</TableHead>
                     <TableHead>Prioritas</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Tanggal</TableHead>
@@ -1682,13 +1703,18 @@ function WaliSantriManager() {
                 </TableHeader>
                 <TableBody>
                   {announcementsLoading ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto text-[#003527]" /></TableCell></TableRow>
+                    <TableRow><TableCell colSpan={6} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto text-[#003527]" /></TableCell></TableRow>
                   ) : waliAnnouncements.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-8 text-[#404944]">Belum ada pengumuman wali santri</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={6} className="text-center py-8 text-[#404944]">Belum ada pengumuman wali santri</TableCell></TableRow>
                   ) : (
                     waliAnnouncements.map((a) => (
                       <TableRow key={a.id as string} className="hover:bg-[#f5f3ef]/50">
                         <TableCell className="font-medium text-[#003527]">{a.title as string}</TableCell>
+                        <TableCell>
+                          <Badge className="bg-[#cca72f]/15 text-[#895033] border border-[#cca72f]/30">
+                            {wsCategoryLabel((a.category as string) || 'umum')}
+                          </Badge>
+                        </TableCell>
                         <TableCell className="text-sm">{(a.priority as number) || 0}</TableCell>
                         <TableCell>
                           <Badge className={a.isActive ? 'bg-[#003527]/15 text-[#003527]' : 'bg-[#efeeea] text-[#404944]'}>
@@ -1780,6 +1806,30 @@ function WaliSantriManager() {
                 <Label className="text-sm">Judul *</Label>
                 <Input value={announcementForm.title} onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })} placeholder="Pengumuman untuk wali santri..." />
               </div>
+
+              {/* Kategori Pengumuman (revision #7) */}
+              <div className="space-y-1.5">
+                <Label className="text-sm">Kategori</Label>
+                <Select
+                  value={announcementForm.category}
+                  onValueChange={(value) => setAnnouncementForm({ ...announcementForm, category: value })}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Pilih kategori" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {WS_CATEGORIES.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-muted-foreground">
+                  Kategori menentukan label pengumuman & prefix body notifikasi push.
+                </p>
+              </div>
+
               <div className="space-y-1.5">
                 <Label className="text-sm">Konten *</Label>
                 <Textarea value={announcementForm.content} onChange={(e) => setAnnouncementForm({ ...announcementForm, content: e.target.value })} rows={4} placeholder="Isi pengumuman..." />

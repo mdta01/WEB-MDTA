@@ -37,6 +37,7 @@ model Announcement {
   title           String   @db.VarChar(255)
   content         String   @db.Text
   type            String   @default("general") @db.VarChar(20)
+  category        String   @default("umum") @db.VarChar(30)
   isActive        Boolean  @default(true)
   priority        Int      @default(0)
   attachmentUrl   String?  @db.VarChar(500)

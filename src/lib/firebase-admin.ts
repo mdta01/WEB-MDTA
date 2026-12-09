@@ -158,7 +158,9 @@ function buildMessage(token: string, payload: FcmPayload) {
         icon,
         badge,
         tag,
-        requireInteraction: false,
+        // Persist on screen until user dismisses — used for high-priority
+        // wali santri notifications (revision #7).
+        requireInteraction: payload.data?.priority === 'high',
         actions: [],
         data: {
           url,

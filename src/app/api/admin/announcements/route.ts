@@ -2,6 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
 import { notifyAnnouncementUpdate } from '@/lib/notification-broadcast'
+import { WS_CATEGORIES } from '@/lib/wali-santri-categories'
+
+// Allowed values for Announcement.category (revision #7 — wali santri scope).
+// Default 'umum' is used when caller provides an unknown / missing value.
+const ALLOWED_CATEGORIES = WS_CATEGORIES.map((c) => c.value)
+function normalizeCategory(v: unknown): string {
+  return typeof v === 'string' && ALLOWED_CATEGORIES.includes(v as never)
+    ? v
+    : 'umum'
+}
 
 export async function GET() {
   try {
@@ -28,7 +38,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { title, content, type, isActive, priority, attachmentUrl } = body
+    const { title, content, type, isActive, priority, attachmentUrl, category } = body
 
     if (!title || !content) {
       return NextResponse.json({ error: 'Judul dan konten harus diisi' }, { status: 400 })
@@ -46,6 +56,7 @@ export async function POST(request: NextRequest) {
         title,
         content,
         type: type || 'general',
+        category: normalizeCategory(category),
         isActive: isActive !== undefined ? isActive : true,
         priority: priority || 0,
         attachmentUrl: attachmentUrl || null,

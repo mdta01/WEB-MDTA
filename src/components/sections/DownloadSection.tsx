@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Download, FileText, FileSpreadsheet, FileImage, File, Eye, X } from 'lucide-react'
+import { Download, FileText, FileSpreadsheet, FileImage, File, Eye, X, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -102,6 +102,9 @@ export default function DownloadSection() {
     return acc
   }, {})
 
+  // PDF detection — shared by the modal header ("Buka PDF") and the preview body branches
+  const isPdf = !!previewItem && previewItem.fileUrl.toLowerCase().includes('.pdf')
+
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
       <KratonSectionHeader
@@ -172,7 +175,15 @@ export default function DownloadSection() {
                             <FileIcon className="h-5 w-5 sm:h-6 sm:w-6" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-[#003527] text-sm truncate">{item.title}</h4>
+                            {/* Clickable title — opens the preview modal */}
+                            <button
+                              type="button"
+                              onClick={() => setPreviewItem({ id: item.id, title: item.title, fileUrl: item.fileUrl })}
+                              title={`Lihat ${item.title}`}
+                              className="block w-full text-left font-medium text-[#003527] text-sm truncate hover:text-[#064e3b] hover:underline transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cca72f]/40 rounded-sm"
+                            >
+                              {item.title}
+                            </button>
                             <div className="flex items-center gap-2 mt-1">
                               <Badge variant="outline" className="text-xs uppercase">{fileTypeLabels[fileType] || 'FILE'}</Badge>
                               <span className="text-xs text-[#404944]/80">
@@ -217,7 +228,9 @@ export default function DownloadSection() {
         <EmptyStateCard illustration="download" title="Belum ada file untuk diunduh" message="Materi dan dokumen akan tersedia untuk diunduh segera. Jika Anda membutuhkan dokumen tertentu, silakan hubungi madrasah." />
       )}
 
-      {/* Preview Modal — uses Google Docs Viewer for PDFs (works on mobile + desktop).
+      {/* Preview Modal — PDFs: inline iframe on desktop/tablet, action panel on mobile
+          (mobile browsers cannot render PDFs in iframes — /api/preview streams
+          Content-Disposition: inline so "Buka PDF" renders natively in a browser tab).
           For images, uses direct URL in img tag.
           For other files (DOC/XLS), falls back to download. */}
       <Dialog open={!!previewItem} onOpenChange={() => setPreviewItem(null)}>
@@ -231,6 +244,20 @@ export default function DownloadSection() {
                   <h3 className="font-semibold text-[#003527] text-sm truncate font-display">{previewItem.title}</h3>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  {/* PDF only — open directly in the browser (inline render, no external app) */}
+                  {isPdf && (
+                    <Button size="sm" className="bg-[#cca72f] text-[#003527] hover:bg-[#cca72f]/85 font-semibold rounded-lg h-9 px-2 sm:px-3" asChild>
+                      <a
+                        href={`/api/preview/${previewItem.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Buka PDF di tab baru"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        <span className="hidden sm:inline">Buka PDF</span>
+                      </a>
+                    </Button>
+                  )}
                   <Button size="sm" variant="outline" className="text-[#003527] hover:bg-[#f5f3ef] rounded-lg h-9 px-2 sm:px-3" asChild>
                     <a
                       href={`/api/download/${previewItem.id}`}
@@ -265,15 +292,51 @@ export default function DownloadSection() {
                       className="max-w-full max-h-full object-contain rounded-lg shadow-lg"
                     />
                   </div>
-                ) : previewItem.fileUrl.toLowerCase().includes('.pdf') ? (
-                  // PDF preview — use our proxy URL in iframe.
-                  // Google Docs Viewer would need public URL; our proxy streams inline
-                  // which browsers can render in iframe (desktop + mobile).
-                  <iframe
-                    src={`/api/preview/${previewItem.id}`}
-                    className="w-full h-full border-0"
-                    title={previewItem.title}
-                  />
+                ) : isPdf ? (
+                  // PDF preview — iframe on desktop/tablet only. Mobile browsers
+                  // (iOS Safari / Android Chrome in-app WebViews) cannot render PDFs
+                  // inside iframes, so phones get an action panel instead.
+                  <div className="flex flex-col h-full min-h-0">
+                    <iframe
+                      src={`/api/preview/${previewItem.id}`}
+                      className="w-full flex-1 min-h-0 border-0 max-sm:hidden"
+                      title={previewItem.title}
+                    />
+                    {/* Desktop/tablet note — helps stubborn WebViews where iframe PDF fails */}
+                    <p className="hidden sm:block shrink-0 px-4 py-2.5 text-center text-xs text-[#404944]/70 border-t border-[#e4e2de] bg-[#fbf9f5]">
+                      Jika PDF tidak tampil, gunakan tombol <span className="font-semibold text-[#003527]">Buka PDF</span> di bagian atas.
+                    </p>
+                    {/* Mobile-only fallback — open inline via /api/preview (Content-Disposition: inline) */}
+                    <div className="hidden max-sm:flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center overflow-y-auto">
+                      <FileText className="h-12 w-12 text-[#064e3b]/40" />
+                      <p className="text-[#404944] text-sm max-w-sm leading-relaxed">
+                        PDF tidak dapat ditampilkan di layar ini. Gunakan tombol di bawah untuk membuka atau mengunduh berkas.
+                      </p>
+                      <div className="w-full max-w-sm space-y-2">
+                        <Button className="w-full bg-[#003527] hover:bg-[#064e3b] text-white rounded-xl" asChild>
+                          <a
+                            href={`/api/preview/${previewItem.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <ExternalLink className="h-4 w-4 mr-2" />
+                            Buka PDF
+                          </a>
+                        </Button>
+                        <Button variant="outline" className="w-full text-[#003527] hover:bg-[#f5f3ef] rounded-xl" asChild>
+                          <a
+                            href={`/api/download/${previewItem.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            download
+                          >
+                            <Download className="h-4 w-4 mr-2" />
+                            Unduh
+                          </a>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
                 ) : (
                   // Other files (DOC/XLS/PPT) — can't preview inline, offer download
                   <div className="flex flex-col items-center justify-center h-full gap-4 p-6 text-center">

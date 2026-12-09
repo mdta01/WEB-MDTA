@@ -1,5 +1,6 @@
 import { broadcastFcm } from '@/lib/firebase-admin'
 import { broadcastPushNotification } from '@/lib/webpush'
+import { wsCategoryLabel } from '@/lib/wali-santri-categories'
 
 /**
  * Reusable broadcast helper — sends push notification via BOTH FCM and VAPID
@@ -13,6 +14,17 @@ import { broadcastPushNotification } from '@/lib/webpush'
  * that somehow have both.
  *
  * Never throws — push failure is logged but doesn't break the caller (CRUD op).
+ *
+ * Revision #7 — Push notifications are now scoped to FIVE entity types only:
+ *   1. Berita                    → 📰 [BERITA]
+ *   2. Informasi Dakwah          → 📖 [INFO DAKWAH]
+ *   3. Pengumuman (general)      → 📢 [PENGUMUMAN]
+ *   4. Event / Kegiatan          → 📅 [EVENT / KEGIATAN]
+ *   5. Pengumuman Wali Santri    → 👨‍👩‍👧 [PENGUMUMAN WALI SANTRI]  (priority high)
+ *
+ * `priority: 'high'` is forwarded to both FCM (as data.priority) and VAPID
+ * (as payload.priority) so the service worker can render a more prominent
+ * notification (requireInteraction + stronger vibrate) for wali santri items.
  */
 
 export interface NotifyPayload {
@@ -21,6 +33,8 @@ export interface NotifyPayload {
   url?: string
   tag?: string
   icon?: string
+  /** 'high' = persistent notification (requireInteraction) — used for wali santri */
+  priority?: 'high' | 'normal'
 }
 
 /**
@@ -38,11 +52,12 @@ export async function notifySubscribers(payload: NotifyPayload): Promise<{
   const url = payload.url || '/'
   const tag = payload.tag || 'mdta-update'
   const icon = payload.icon || '/images/logo-madin-warna.png'
+  const priority: 'high' | 'normal' = payload.priority === 'high' ? 'high' : 'normal'
 
   // Run FCM + VAPID broadcasts in PARALLEL for max speed
   const [fcmResult, vapidResult] = await Promise.allSettled([
-    broadcastFcm({ title, body, url, tag, icon }),
-    broadcastPushNotification({ title, body, url, tag, icon }),
+    broadcastFcm({ title, body, url, tag, icon, data: { priority } }),
+    broadcastPushNotification({ title, body, url, tag, icon, priority }),
   ])
 
   const fcmSent = fcmResult.status === 'fulfilled' ? fcmResult.value : 0
@@ -55,7 +70,7 @@ export async function notifySubscribers(payload: NotifyPayload): Promise<{
     console.error('[notifySubscribers] VAPID broadcast rejected:', vapidResult.reason)
   }
 
-  console.info(`[notifySubscribers] Sent: FCM=${fcmSent}, VAPID=${vapidSent}, total=${fcmSent + vapidSent}`)
+  console.info(`[notifySubscribers] Sent: FCM=${fcmSent}, VAPID=${vapidSent}, total=${fcmSent + vapidSent}, priority=${priority}`)
 
   return {
     fcmSent,
@@ -73,7 +88,7 @@ export async function notifyNewsUpdate(
 ): Promise<void> {
   if (!news.isPublished) return // don't notify for drafts
   await notifySubscribers({
-    title: `📰 ${action === 'created' ? 'Berita Baru' : 'Berita Diperbarui'}`,
+    title: `📰 [BERITA] ${action === 'created' ? 'Berita Baru' : 'Berita Diperbarui'}`,
     body: news.title,
     url: `/?page=berita`,
     tag: `mdta-news-${news.id}`,
@@ -87,7 +102,7 @@ export async function notifyDakwahUpdate(
 ): Promise<void> {
   if (!dakwah.isPublished) return
   await notifySubscribers({
-    title: `📖 ${action === 'created' ? 'Dakwah Baru' : 'Dakwah Diperbarui'}`,
+    title: `📖 [INFO DAKWAH] ${action === 'created' ? 'Dakwah Baru' : 'Dakwah Diperbarui'}`,
     body: dakwah.title,
     url: `/?page=dakwah`,
     tag: `mdta-dakwah-${dakwah.id}`,
@@ -96,12 +111,32 @@ export async function notifyDakwahUpdate(
 
 /** Notify on announcement create/update (only if isActive=true) */
 export async function notifyAnnouncementUpdate(
-  announcement: { id: string; title: string; isActive: boolean },
+  announcement: {
+    id: string
+    title: string
+    isActive: boolean
+    type?: string
+    category?: string | null
+  },
   action: 'created' | 'updated'
 ): Promise<void> {
   if (!announcement.isActive) return
+
+  // Wali Santri announcements — high priority, prominent notification.
+  if (announcement.type === 'wali_santri') {
+    await notifySubscribers({
+      title: `👨‍👩‍👧 [PENGUMUMAN WALI SANTRI] ${action === 'created' ? 'Pengumuman Baru' : 'Pengumuman Diperbarui'}`,
+      body: `[${wsCategoryLabel(announcement.category)}] ${announcement.title}`,
+      url: `/?page=wali-santri`,
+      tag: `mdta-ws-announcement-${announcement.id}`,
+      priority: 'high',
+    })
+    return
+  }
+
+  // General announcement — normal priority.
   await notifySubscribers({
-    title: `📢 ${action === 'created' ? 'Pengumuman Baru' : 'Pengumuman Diperbarui'}`,
+    title: `📢 [PENGUMUMAN] ${action === 'created' ? 'Pengumuman Baru' : 'Pengumuman Diperbarui'}`,
     body: announcement.title,
     url: `/?page=pengumuman`,
     tag: `mdta-announcement-${announcement.id}`,
@@ -114,38 +149,9 @@ export async function notifyEventUpdate(
   action: 'created' | 'updated'
 ): Promise<void> {
   await notifySubscribers({
-    title: `📅 ${action === 'created' ? 'Agenda Baru' : 'Agenda Diperbarui'}`,
+    title: `📅 [EVENT / KEGIATAN] ${action === 'created' ? 'Agenda Baru' : 'Agenda Diperbarui'}`,
     body: event.title,
     url: `/?page=berita`,
     tag: `mdta-event-${event.id}`,
   })
 }
-
-/** Notify on achievement create/update */
-export async function notifyAchievementUpdate(
-  achievement: { id: string; title: string; achiever?: string },
-  action: 'created' | 'updated'
-): Promise<void> {
-  await notifySubscribers({
-    title: `🏆 Prestasi Baru!`,
-    body: achievement.achiever
-      ? `${achievement.achiever} — ${achievement.title}`
-      : achievement.title,
-    url: `/?page=prestasi`,
-    tag: `mdta-achievement-${achievement.id}`,
-  })
-}
-
-/** Notify on gallery create (new photo/video) */
-export async function notifyGalleryUpdate(
-  gallery: { id: string; title: string; type?: string },
-  action: 'created' | 'updated'
-): Promise<void> {
-  await notifySubscribers({
-    title: `🖼️ ${gallery.type === 'video' ? 'Video' : 'Foto'} Baru di Galeri`,
-    body: gallery.title,
-    url: `/?page=galeri`,
-    tag: `mdta-gallery-${gallery.id}`,
-  })
-}
-
