@@ -42,6 +42,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const facebook = get('madrasah_facebook')
   const instagram = get('madrasah_instagram')
   const youtube = get('madrasah_youtube')
+  // Webmaster verification codes — pasted by admin in Settings → SEO & Webmaster.
+  // Stored as the *content* attribute value of the respective meta tags:
+  //   google_site_verification → <meta name="google-site-verification" content="...">
+  //   bing_site_verification   → <meta name="msvalidate.01"            content="...">
+  // When empty, the verification field is omitted entirely so no empty meta tag renders.
+  const googleVerification = get('google_site_verification')
+  const bingVerification = get('bing_site_verification')
   const keywords = [
     'MDTA', 'Miftahul Ulum', 'Madrasah Diniyah', 'Madrasah Diniyah Takmiliyah Awaliyah',
     'Pondok Pesantren', 'Tahfidz Quran', 'Pendidikan Islam', 'Tawangsari', 'Pujon', 'Malang',
@@ -60,6 +67,15 @@ export async function generateMetadata(): Promise<Metadata> {
     publisher: name,
     metadataBase: new URL(BASE_URL),
     alternates: { canonical: BASE_URL },
+    // Webmaster verification meta tags. Only emit when the corresponding
+    // SiteSetting has a non-empty value — avoids rendering empty
+    // <meta name="google-site-verification" content=""> tags.
+    verification: {
+      ...(googleVerification ? { google: googleVerification } : {}),
+      other: {
+        ...(bingVerification ? { 'msvalidate.01': bingVerification } : {}),
+      },
+    },
     openGraph: {
       title: name,
       description,
@@ -98,11 +114,13 @@ export async function generateMetadata(): Promise<Metadata> {
   } as Metadata
 }
 
+// Viewport — allow user zoom for accessibility (WCAG 1.4.4 Resize text).
+// Previous `maximumScale: 1` + `userScalable: false` failed Lighthouse's
+// meta-viewport audit by disabling pinch-zoom on mobile. Removed so users
+// with low vision can zoom up to the browser default.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
   themeColor: "#003527",
 };
@@ -138,6 +156,11 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <link rel="preload" as="image" href="/images/hero-madrasah.webp" fetchPriority="high" />
         <link rel="preload" as="image" href="/images/logo-madin-warna.webp" fetchPriority="high" />
+        {/* Sitemap discovery hint — helps crawlers (and the Googlebot/Bingbot
+            "Sitemap:" robots directive) locate /sitemap.xml even if they
+            only fetch the HTML root. Next.js does NOT auto-inject this link
+            for App Router sitemap.ts files, so we add it explicitly. */}
+        <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
         {/* CRITICAL: Preload /api/settings so browser starts fetching BEFORE React hydrates.
             Without this, the client components render with FALLBACK values
             (default name "Kepala Madrasah", default photo, default subtitle)

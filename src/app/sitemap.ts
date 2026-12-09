@@ -5,15 +5,24 @@ import { db } from '@/lib/db'
  * sitemap.xml — generated dynamically from database content.
  *
  * Includes:
- * - Static pages (Beranda, Profil, Program, Berita, Dakwah, Galeri, etc.)
- * - Dynamic article pages (each news, dakwah, event has its own URL for SEO)
- * - Dynamic FAQ pages (if FAQ content is split per-category)
+ * - Homepage (priority 1.0, daily)
+ * - Section deep-links `/?page=<page>` for each navigation section
+ *   (priority 0.8, weekly). The site is SPA-style with Zustand currentPage
+ *   state — these query-param URLs all resolve to the same root route and
+ *   the SPA opens the matching section on load. Valid for crawlers.
+ * - Dynamic article pages: `/berita/{id}` and `/dakwah/{id}`
+ *   (priority 0.7, monthly). Only published articles are included.
  *
  * Generated at request time (Next.js ISR with revalidation) so new
  * articles automatically appear in the sitemap without manual update.
  *
- * Search engines (Google, Bing) crawl this to discover all pages.
- * Submit at: https://search.google.com/search-console
+ * Submit at:
+ *   - Google Search Console: https://search.google.com/search-console
+ *     (Google no longer supports sitemap ping — submission is manual
+ *      OR auto-discovered via the robots.txt Sitemap: directive.)
+ *   - Bing Webmaster Tools: https://www.bing.com/webmasters
+ *     (Admin UI has a one-click "Ping Sitemap ke Bing" action that
+ *      hits POST /api/admin/ping-sitemap.)
  */
 
 // Revalidate every 1 hour — balances freshness with performance
@@ -31,101 +40,96 @@ type SitemapEntry = {
   priority?: number
 }
 
+// Navigation sections that resolve to a SPA deep-link via ?page=<page>.
+// `beranda` is intentionally omitted — it is the homepage `/` itself
+// (including `?page=beranda` would create a duplicate-URL entry).
+const SECTION_PAGES = [
+  'profil',
+  'program',
+  'kelembagaan',
+  'berita',
+  'pengumuman',
+  'prestasi',
+  'galeri',
+  'dakwah',
+  'ppdb',
+  'wali-santri',
+  'alumni',
+  'faq',
+  'download',
+  'kontak',
+] as const
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: SitemapEntry[] = []
+  const now = new Date()
 
-  // ============ Static Pages ============
-  // Main navigation pages — high priority, weekly change frequency
-  const staticPages: SitemapEntry[] = [
-    { url: '/', changeFrequency: 'daily', priority: 1.0, lastModified: new Date() },
-    { url: '/#profil', changeFrequency: 'monthly', priority: 0.9 },
-    { url: '/#program', changeFrequency: 'monthly', priority: 0.8 },
-    { url: '/#kelembagaan', changeFrequency: 'monthly', priority: 0.8 },
-    { url: '/#berita', changeFrequency: 'daily', priority: 0.9 },
-    { url: '/#pengumuman', changeFrequency: 'daily', priority: 0.8 },
-    { url: '/#prestasi', changeFrequency: 'weekly', priority: 0.7 },
-    { url: '/#galeri', changeFrequency: 'weekly', priority: 0.7 },
-    { url: '/#dakwah', changeFrequency: 'weekly', priority: 0.8 },
-    { url: '/#ppdb', changeFrequency: 'weekly', priority: 0.9 },
-    { url: '/#alumni', changeFrequency: 'monthly', priority: 0.6 },
-    { url: '/#wali-santri', changeFrequency: 'weekly', priority: 0.7 },
-    { url: '/#kontak', changeFrequency: 'monthly', priority: 0.6 },
-    { url: '/#faq', changeFrequency: 'monthly', priority: 0.5 },
-    { url: '/#download', changeFrequency: 'monthly', priority: 0.4 },
-  ]
-  entries.push(...staticPages)
+  // ============ Homepage ============
+  entries.push({
+    url: '/',
+    changeFrequency: 'daily',
+    priority: 1.0,
+    lastModified: now,
+  })
+
+  // ============ Section Deep-Links (?page=<page>) ============
+  // Each navigation section — high priority, weekly change frequency.
+  // These all resolve to the SPA root which then opens the matching
+  // section client-side. Search engines index them as separate URLs.
+  for (const page of SECTION_PAGES) {
+    entries.push({
+      url: `/?page=${page}`,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+      lastModified: now,
+    })
+  }
 
   // ============ Dynamic Content (from DB) ============
-  // Each article/event gets its own URL for SEO indexing.
-  // These URLs use hash-based routing (/#berita?id=xxx) since the site is SPA-style.
-  // For true SEO benefits, each article should ideally have its own URL path
-  // (e.g. /berita/judul-artikel), but that requires route refactoring.
-  // For now, we list article URLs with query params — search engines will crawl them.
-
+  // Each article has its own SEO-indexable URL via /berita/{id} and
+  // /dakwah/{id} (see src/app/berita/[id]/page.tsx and
+  // src/app/dakwah/[id]/page.tsx — they generate proper og:title /
+  // og:image meta tags for crawlers, then redirect humans to the SPA).
+  // Only published articles are listed (isPublished: true).
   try {
-    // Fetch all news articles
-    const news = await db.news.findMany({
-      select: { id: true, updatedAt: true },
-      orderBy: { updatedAt: 'desc' },
-    })
+    const [news, dakwah] = await Promise.all([
+      db.news.findMany({
+        where: { isPublished: true },
+        select: { id: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+      }),
+      db.dakwah.findMany({
+        where: { isPublished: true },
+        select: { id: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+      }),
+    ])
+
     for (const article of news) {
       entries.push({
-        url: `/#berita?id=${article.id}`,
+        url: `/berita/${article.id}`,
         lastModified: article.updatedAt,
         changeFrequency: 'monthly',
-        priority: 0.6,
+        priority: 0.7,
       })
     }
 
-    // Fetch all dakwah content
-    const dakwah = await db.dakwah.findMany({
-      select: { id: true, updatedAt: true },
-      orderBy: { updatedAt: 'desc' },
-    })
     for (const item of dakwah) {
       entries.push({
-        url: `/#dakwah?id=${item.id}`,
+        url: `/dakwah/${item.id}`,
         lastModified: item.updatedAt,
         changeFrequency: 'monthly',
-        priority: 0.6,
-      })
-    }
-
-    // Fetch all events
-    const events = await db.event.findMany({
-      select: { id: true, updatedAt: true },
-      orderBy: { date: 'desc' },
-    })
-    for (const event of events) {
-      entries.push({
-        url: `/#berita?event=${event.id}`,
-        lastModified: event.updatedAt,
-        changeFrequency: 'monthly',
-        priority: 0.5,
-      })
-    }
-
-    // Fetch gallery items
-    const gallery = await db.gallery.findMany({
-      select: { id: true, updatedAt: true },
-      orderBy: { updatedAt: 'desc' },
-    })
-    for (const item of gallery) {
-      entries.push({
-        url: `/#galeri?id=${item.id}`,
-        lastModified: item.updatedAt,
-        changeFrequency: 'yearly',
-        priority: 0.4,
+        priority: 0.7,
       })
     }
   } catch (error) {
     // If DB is unavailable (e.g. during build), return static pages only.
-    // The sitemap will still be valid, just without dynamic content URLs.
+    // The sitemap will still be valid, just without dynamic article URLs.
     console.error('Sitemap DB fetch error:', error)
   }
 
   // Convert to absolute URLs with base URL
-  return entries.map(entry => ({
+  return entries.map((entry) => ({
     url: entry.url.startsWith('http') ? entry.url : `${BASE_URL}${entry.url}`,
     lastModified: entry.lastModified,
     changeFrequency: entry.changeFrequency,

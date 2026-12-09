@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { BookOpen, Mic, BookHeart, FileText, X, User, Calendar, Play, Clock } from 'lucide-react'
+import { BookOpen, Mic, BookHeart, FileText, X, User, Calendar, Play, Clock, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,7 @@ import { MarkdownRenderer } from '@/components/sections/MarkdownRenderer'
 import { SocialBar } from '@/components/social/SocialBar'
 import { EmptyStateCard } from '@/components/ui/empty-state'
 import { saveScrollForModal } from '@/store/useAppStore'
+import { readingTime, formatReadingTime } from '@/lib/reading-time'
 
 const categoryTabs = [
   { value: 'artikel', label: 'Artikel', icon: FileText },
@@ -31,11 +32,25 @@ const categoryColors: Record<string, string> = {
   'materi': 'bg-[#895033]/15 text-[#895033]',
 }
 
+type RelatedDakwahItem = {
+  id: string
+  title: string
+  content: string
+  category: string
+  author: string | null
+  videoUrl: string | null
+  image: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+type SelectedDakwah = {
+  id: string; title: string; content: string; category: string; author?: string; image?: string; videoUrl?: string; createdAt: string
+}
+
 export default function DakwahSection() {
   const [activeTab, setActiveTab] = useState('artikel')
-  const [selectedItem, setSelectedItem] = useState<{
-    id: string; title: string; content: string; category: string; author?: string; image?: string; videoUrl?: string; createdAt: string
-  } | null>(null)
+  const [selectedItem, setSelectedItem] = useState<SelectedDakwah | null>(null)
 
   // History management — back button closes modal instead of exiting web
   useEffect(() => {
@@ -44,12 +59,36 @@ export default function DakwahSection() {
     return () => window.removeEventListener('popstate', handlePopstate)
   }, [])
 
-  const openDakwahArticle = (item: typeof selectedItem) => {
+  // Saat user mengklik dakwah terkait di dalam dialog, tukar konten dialog
+  // ke artikel baru dan scroll ke atas. Tidak push history state — tombol
+  // back tetap menutup dialog & kembali ke daftar dakwah (UX konsisten).
+  useEffect(() => {
+    if (!selectedItem) return
+    const el = document.querySelector('[data-slot="dialog-content"]')
+    if (el) el.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [selectedItem?.id])
+
+  const openDakwahArticle = (item: SelectedDakwah | null) => {
     saveScrollForModal() // Save scroll position — restored on back
     setSelectedItem(item)
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'dakwah', id: item?.id }, '')
     }
+  }
+
+  const openRelatedDakwah = (item: RelatedDakwahItem) => {
+    // Tukar konten dialog ke artikel terkait. Konten sudah disertakan oleh
+    // endpoint /related jadi tidak perlu fetch tambahan (instant swap).
+    setSelectedItem({
+      id: item.id,
+      title: item.title,
+      content: item.content,
+      category: item.category,
+      author: item.author ?? undefined,
+      videoUrl: item.videoUrl ?? undefined,
+      image: item.image ?? undefined,
+      createdAt: item.createdAt,
+    })
   }
 
   const closeDakwahArticle = () => {
@@ -58,6 +97,16 @@ export default function DakwahSection() {
       window.history.back()
     }
   }
+
+  // Dakwah terkait — di-fetch saat dialog terbuka. StaleTime 5 menit agar
+  // navigasi antar-artikel terkait tidak refetch berulang kali.
+  const { data: relatedDakwah } = useQuery<RelatedDakwahItem[]>({
+    queryKey: ['dakwah', selectedItem?.id, 'related'],
+    queryFn: () => fetch(`/api/dakwah/${selectedItem!.id}/related?limit=4`).then(r => r.json()),
+    enabled: !!selectedItem,
+    staleTime: 5 * 60 * 1000,
+  })
+  const relatedList: RelatedDakwahItem[] = Array.isArray(relatedDakwah) ? relatedDakwah : []
 
   const { data, isLoading } = useQuery({
     queryKey: ['dakwah', activeTab],
@@ -218,9 +267,17 @@ export default function DakwahSection() {
                 <Badge className={categoryColors[selectedItem.category] || 'bg-[#f5f3ef] text-[#404944]'}>
                   {selectedItem.category}
                 </Badge>
-                <span className="text-xs text-[#404944]/80">{selectedItem.author || 'Tim Dakwah'}</span>
-                <span className="text-xs text-[#404944]/80">
+                <span className="text-xs text-[#404944]/80 flex items-center gap-1">
+                  <User className="h-3 w-3 text-[#cca72f]" />
+                  {selectedItem.author || 'Tim Dakwah'}
+                </span>
+                <span className="text-xs text-[#404944]/80 flex items-center gap-1">
+                  <Calendar className="h-3 w-3" />
                   {new Date(selectedItem.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </span>
+                <span className="text-xs text-[#404944]/80 flex items-center gap-1">
+                  <Clock className="h-3 w-3 text-[#cca72f]" />
+                  {formatReadingTime(readingTime(selectedItem.content))}
                 </span>
               </div>
               {/* Image (if no video, show image; if video exists, show video embed instead) */}
@@ -250,6 +307,71 @@ export default function DakwahSection() {
                   className="[&_p]:text-base [&_ul]:text-base [&_ol]:text-base [&_blockquote]:text-base"
                 />
               </div>
+
+              {/* Dakwah Terkait — same-category items (backfilled with latest).
+                  Disembunyikan bila kosong. Klik untuk menukar konten dialog
+                  ke artikel terkait (instant swap, tidak reload halaman). */}
+              {relatedList.length > 0 && (
+                <div className="mt-8 pt-6 border-t border-[#e4e2de]">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Sparkles className="h-4 w-4 text-[#cca72f]" />
+                    <h3 className="font-display font-semibold text-[#003527] text-xs uppercase tracking-wide">
+                      Dakwah Terkait
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {relatedList.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => openRelatedDakwah(item)}
+                        className="group flex gap-3 p-2 rounded-xl border border-[#e4e2de] hover:border-[#cca72f]/40 hover:bg-[#f5f3ef] transition-all text-left focus-visible:ring-2 focus-visible:ring-[#cca72f]/40 focus-visible:outline-none"
+                      >
+                        <div className="relative w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden bg-[#064e3b]">
+                          {item.image ? (
+                            <SmartImage
+                              src={item.image}
+                              fallbackSrc="/images/hero-madrasah.webp"
+                              alt={item.title}
+                              fill
+                              className="object-cover group-hover:scale-110 transition-transform duration-500"
+                              loading="lazy"
+                              blur={false}
+                              noFade
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              {item.videoUrl ? (
+                                <Play className="h-5 w-5 text-white/50" fill="currentColor" />
+                              ) : (
+                                <BookHeart className="h-5 w-5 text-white/40" />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <Badge className={`text-[9px] uppercase tracking-wide mb-1 ${categoryColors[item.category] || 'bg-[#f5f3ef] text-[#404944]'} border-0`}>
+                            {item.category}
+                          </Badge>
+                          <h4 className="font-body font-medium text-[#003527] text-xs sm:text-sm line-clamp-2 group-hover:text-[#064e3b] transition-colors leading-snug">
+                            {item.title}
+                          </h4>
+                          <div className="flex items-center gap-2 mt-1 text-[10px] text-[#404944]/70">
+                            <span className="flex items-center gap-0.5">
+                              <Calendar className="h-2.5 w-2.5" />
+                              {new Date(item.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                            <span className="flex items-center gap-0.5">
+                              <Clock className="h-2.5 w-2.5 text-[#cca72f]" />
+                              {formatReadingTime(readingTime(item.content))}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           )}
         </DialogContent>

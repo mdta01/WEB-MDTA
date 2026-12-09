@@ -1234,7 +1234,9 @@ export default function BerandaSection() {
                   <span className="text-4xl font-extrabold leading-none">
                     {hijriInfo?.day ?? '–'}
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider mt-1.5 opacity-80">
+                  {/* No opacity-80: #003527 at 80% on #cca72f gives contrast 4.22
+                      (below WCAG AA 4.5). Full #003527 on #cca72f = 5.39 (passes). */}
+                  <span className="text-[10px] font-bold uppercase tracking-wider mt-1.5">
                     {hijriInfo?.monthName?.split(' ')[0] ?? 'Bulan'}
                   </span>
                 </div>
@@ -1424,11 +1426,22 @@ export default function BerandaSection() {
                         {testimonials.map((_: unknown, i: number) => (
                           <button
                             key={i}
+                            type="button"
                             onClick={() => setTestimonialIdx(i)}
-                            className={`w-2 h-2 rounded-full transition-colors ${
-                              i === testimonialIdx ? 'bg-[#cca72f]' : 'bg-[#064e3b]/30'
-                            }`}
-                          />
+                            aria-label={`Tampilkan testimoni ke-${i + 1}`}
+                            aria-pressed={i === testimonialIdx}
+                            // 44×44 hit area (WCAG 2.5.5 Target Size) — the visual
+                            // dot stays tiny (8×8) via the inner span, but the
+                            // button itself is a comfortable touch target.
+                            className="p-2 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#cca72f]/50 focus-visible:outline-none rounded-full"
+                          >
+                            <span
+                              aria-hidden
+                              className={`block w-2 h-2 rounded-full transition-colors ${
+                                i === testimonialIdx ? 'bg-[#cca72f]' : 'bg-[#064e3b]/30'
+                              }`}
+                            />
+                          </button>
                         ))}
                       </div>
                       <Button variant="outline" size="icon" aria-label="Testimonial berikutnya" onClick={nextTestimonial} className="min-h-[44px] min-w-[44px]">

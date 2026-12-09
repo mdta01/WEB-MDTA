@@ -37,10 +37,12 @@ const SearchSection = lazy(() => import('@/components/sections/SearchSection'))
 // Hardcoded Indonesian section labels — i18n ID/EN feature removed.
 import { SECTION_LABELS } from '@/lib/section-labels'
 
-// Loading fallback — minimal skeleton while section chunk loads
+// Loading fallback — minimal skeleton while section chunk loads.
+// min-h-[60vh] reserves vertical space so the footer / WhatsApp button
+// don't shift up→down when the real section swaps in (CLS mitigation).
 function SectionLoading() {
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-[60vh]">
       <div className="space-y-4">
         <Skeleton className="h-8 w-48 mx-auto" />
         <Skeleton className="h-1 w-20 mx-auto rounded-full" />

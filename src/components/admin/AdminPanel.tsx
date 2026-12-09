@@ -9,7 +9,7 @@ import {
   Download, Mail, MailOpen, Lightbulb, Settings, LogOut, Menu, X, Bell,
   ChevronRight, Shield, Loader2, Save, DollarSign, Clock, Star,
   UserCheck, UserX, UserPlus, Eye, Filter, ClipboardList, Phone, MapPin,
-  Plus, Pencil, Trash2, Database,
+  Plus, Pencil, Trash2, Database, Send,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -2414,6 +2414,49 @@ function SettingsManager() {
 
   const [activeTab, setActiveTab] = useState<'settings' | 'statistics' | 'institution'>('settings')
 
+  // Ping-sitemap-to-Bing action state (SEO & Webmaster group).
+  // 'idle' | 'loading' | 'success' | 'error'
+  const [pingState, setPingState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const [pingMessage, setPingMessage] = useState<string>('')
+
+  const handlePingSitemap = async () => {
+    setPingState('loading')
+    setPingMessage('Mem-ping sitemap ke Bing...')
+    try {
+      const res = await fetch('/api/admin/ping-sitemap', { method: 'POST' })
+      const data = await res.json().catch(() => ({}) as Record<string, unknown>)
+      if (!res.ok || !data.ok) {
+        const errMsg = (typeof data.error === 'string' && data.error) || `HTTP ${res.status}`
+        throw new Error(errMsg)
+      }
+      const bingStatus = typeof data.bingStatus === 'number' ? data.bingStatus : 0
+      const bingResponse = typeof data.bingResponse === 'string' ? data.bingResponse : ''
+      const bingOk = bingStatus >= 200 && bingStatus < 300
+      // Bing's /ping endpoint was deprecated in 2023 and now returns 410 Gone.
+      // We still surface the actual response so the admin knows Bing's status.
+      // The route itself succeeded (we reached Bing and got a response), so we
+      // keep pingState='success' and let the message + toast convey nuance.
+      setPingState('success')
+      const sitemapUrl = typeof data.sitemapUrl === 'string' ? data.sitemapUrl : ''
+      setPingMessage(
+        (bingOk
+          ? `Sitemap berhasil di-ping ke Bing (HTTP ${bingStatus}). ${bingResponse}`.trim()
+          : `Ping terkirim ke Bing, tapi Bing merespons HTTP ${bingStatus} (kemungkinan endpoint deprecated — sitemap tetap terdeteksi via robots.txt). ${bingResponse}`.trim()
+        ) + (sitemapUrl ? ` — ${sitemapUrl}` : '')
+      )
+      if (bingOk) {
+        toast.success('Sitemap berhasil di-ping ke Bing')
+      } else {
+        toast.warning(`Ping terkirim, tapi Bing merespons HTTP ${bingStatus}`)
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal mem-ping sitemap'
+      setPingState('error')
+      setPingMessage(msg)
+      toast.error(msg)
+    }
+  }
+
   if (settingsLoading || statsLoading || institutionLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -2601,6 +2644,112 @@ function SettingsManager() {
                 </div>
               )
             })()}
+
+            {/* ============ SEO & Webmaster ============
+                Always-visible custom group (not driven by the dynamic
+                groups map above) so the fields render even before the
+                admin first saves a value. The two verification fields
+                are stored as SiteSetting rows:
+                  google_site_verification  → content attr of
+                                              <meta name="google-site-verification">
+                  bing_site_verification    → content attr of
+                                              <meta name="msvalidate.01">
+                They're rendered as <meta> tags by layout.tsx generateMetadata()
+                only when non-empty. The "Ping Sitemap ke Bing" button hits
+                POST /api/admin/ping-sitemap (note: Bing deprecated the /ping
+                endpoint in 2023 — the route still calls it and surfaces the
+                actual HTTP status for diagnostics; sitemap is auto-discovered
+                via the robots.txt `Sitemap:` directive regardless). */}
+            <div className="mt-6 pt-6 border-t border-[#003527]/10">
+              <h4 className="text-sm font-semibold text-[#003527] mb-3 flex items-center gap-2">
+                <div className="w-1 h-4 bg-[#cca72f] rounded-full" />
+                SEO &amp; Webmaster
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Google Search Console verification */}
+                <div className="space-y-1">
+                  <Label className="text-xs text-[#404944]" htmlFor="google_site_verification">
+                    Google Search Console (kode verifikasi)
+                  </Label>
+                  <Input
+                    id="google_site_verification"
+                    value={settingsValues['google_site_verification'] || ''}
+                    onChange={(e) => setSettingsEdits((prev) => ({ ...prev, google_site_verification: e.target.value }))}
+                    placeholder="Contoh: google-site-verification=ABC123…  → tempel 'ABC123…'"
+                    className="mt-1 font-mono text-xs"
+                  />
+                  <p className="text-[11px] text-[#895033]/80 mt-1 leading-snug">
+                    Tempel kode verifikasi dari Google Search Console — yaitu
+                    nilai atribut <code className="bg-[#cca72f]/10 px-1 rounded">content</code> pada
+                    meta tag <code className="bg-[#cca72f]/10 px-1 rounded">&lt;meta name=&quot;google-site-verification&quot; content=&quot;…&quot;&gt;</code>.
+                    Contoh: jika Google memberi
+                    <code className="bg-[#cca72f]/10 px-1 rounded"> google-site-verification=ABC123xyz</code>,
+                    tempel hanya <code className="bg-[#cca72f]/10 px-1 rounded">ABC123xyz</code>.
+                  </p>
+                </div>
+
+                {/* Bing Webmaster Tools verification */}
+                <div className="space-y-1">
+                  <Label className="text-xs text-[#404944]" htmlFor="bing_site_verification">
+                    Bing Webmaster Tools (kode verifikasi)
+                  </Label>
+                  <Input
+                    id="bing_site_verification"
+                    value={settingsValues['bing_site_verification'] || ''}
+                    onChange={(e) => setSettingsEdits((prev) => ({ ...prev, bing_site_verification: e.target.value }))}
+                    placeholder="Contoh: msvalidate.01=DEF456…  → tempel 'DEF456…'"
+                    className="mt-1 font-mono text-xs"
+                  />
+                  <p className="text-[11px] text-[#895033]/80 mt-1 leading-snug">
+                    Tempel kode verifikasi dari Bing Webmaster Tools — yaitu
+                    nilai atribut <code className="bg-[#cca72f]/10 px-1 rounded">content</code> pada
+                    meta tag <code className="bg-[#cca72f]/10 px-1 rounded">&lt;meta name=&quot;msvalidate.01&quot; content=&quot;…&quot;&gt;</code>.
+                    Hanya tempel nilai content-nya saja.
+                  </p>
+                </div>
+              </div>
+
+              {/* Ping Sitemap ke Bing — one-click action */}
+              <div className="mt-4 p-3 border border-[#003527]/15 bg-[#003527]/5 rounded-lg flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-[#003527]">Ping Sitemap ke Bing</p>
+                  <p className="text-[11px] text-[#404944] mt-0.5 leading-snug">
+                    Mengirim notifikasi ke Bing agar segera meng-crawl
+                    <code className="bg-[#003527]/10 px-1 rounded mx-0.5">/sitemap.xml</code>.
+                    Google tidak mendukung ping — sitemap Google otomatis terdeteksi
+                    lewat <code className="bg-[#003527]/10 px-1 rounded mx-0.5">robots.txt</code>.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="border-[#003527]/30 text-[#003527] hover:bg-[#003527]/10 shrink-0"
+                  onClick={handlePingSitemap}
+                  disabled={pingState === 'loading'}
+                >
+                  {pingState === 'loading' ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4 mr-2" />
+                  )}
+                  {pingState === 'loading' ? 'Mem-ping...' : 'Ping ke Bing'}
+                </Button>
+              </div>
+              {pingMessage && (
+                <p
+                  className={`text-xs mt-2 px-3 py-2 rounded-lg border ${
+                    pingState === 'success'
+                      ? 'bg-green-50 border-green-200 text-green-800'
+                      : pingState === 'error'
+                      ? 'bg-red-50 border-red-200 text-red-800'
+                      : 'bg-[#003527]/5 border-[#003527]/15 text-[#003527]'
+                  }`}
+                >
+                  {pingMessage}
+                </p>
+              )}
+            </div>
           </CardContent>
         </Card>
       )}

@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { BookOpen, Calendar, X, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
+import { BookOpen, Calendar, X, ChevronLeft, ChevronRight, Clock, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,7 @@ import { MarkdownRenderer } from '@/components/sections/MarkdownRenderer'
 import { KratonSectionHeader } from '@/components/kraton'
 import { SocialBar } from '@/components/social/SocialBar'
 import { saveScrollForModal } from '@/store/useAppStore'
+import { readingTime, formatReadingTime } from '@/lib/reading-time'
 
 const categories = [
   { value: '', label: 'Semua' },
@@ -34,12 +35,25 @@ const categoryColors: Record<string, string> = {
 
 const PAGE_SIZE = 6
 
+type RelatedNewsItem = {
+  id: string
+  title: string
+  excerpt: string | null
+  content: string
+  image: string | null
+  category: string
+  createdAt: string
+  updatedAt: string
+}
+
+type SelectedNews = {
+  id: string; title: string; content: string; excerpt?: string; category: string; createdAt: string; image?: string
+}
+
 export default function BeritaSection() {
   const [selectedCategory, setSelectedCategory] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
-  const [selectedNews, setSelectedNews] = useState<{
-    id: string; title: string; content: string; excerpt?: string; category: string; createdAt: string; image?: string
-  } | null>(null)
+  const [selectedNews, setSelectedNews] = useState<SelectedNews | null>(null)
 
   // History management — back button closes modal instead of exiting web
   useEffect(() => {
@@ -48,12 +62,35 @@ export default function BeritaSection() {
     return () => window.removeEventListener('popstate', handlePopstate)
   }, [])
 
-  const openNewsArticle = (item: typeof selectedNews) => {
+  // Saat user mengklik berita terkait di dalam dialog, tukar konten dialog
+  // ke artikel baru dan scroll ke atas. Tidak push history state — tombol
+  // back tetap menutup dialog & kembali ke daftar berita (UX konsisten).
+  useEffect(() => {
+    if (!selectedNews) return
+    const el = document.querySelector('[data-slot="dialog-content"]')
+    if (el) el.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [selectedNews?.id])
+
+  const openNewsArticle = (item: SelectedNews | null) => {
     saveScrollForModal() // Save scroll position — restored on back
     setSelectedNews(item)
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'news', id: item?.id }, '')
     }
+  }
+
+  const openRelatedNews = (item: RelatedNewsItem) => {
+    // Tukar konten dialog ke artikel terkait. Konten sudah disertakan oleh
+    // endpoint /related jadi tidak perlu fetch tambahan (instant swap).
+    setSelectedNews({
+      id: item.id,
+      title: item.title,
+      content: item.content,
+      excerpt: item.excerpt ?? undefined,
+      category: item.category,
+      createdAt: item.createdAt,
+      image: item.image ?? undefined,
+    })
   }
 
   const closeNewsArticle = () => {
@@ -62,6 +99,16 @@ export default function BeritaSection() {
       window.history.back()
     }
   }
+
+  // Berita terkait — di-fetch saat dialog terbuka. StaleTime 5 menit agar
+  // navigasi antar-artikel terkait tidak refetch berulang kali.
+  const { data: relatedNews } = useQuery<RelatedNewsItem[]>({
+    queryKey: ['news', selectedNews?.id, 'related'],
+    queryFn: () => fetch(`/api/news/${selectedNews!.id}/related?limit=4`).then(r => r.json()),
+    enabled: !!selectedNews,
+    staleTime: 5 * 60 * 1000,
+  })
+  const relatedList: RelatedNewsItem[] = Array.isArray(relatedNews) ? relatedNews : []
 
   const { data, isLoading } = useQuery({
     queryKey: ['news', selectedCategory],
@@ -300,6 +347,10 @@ export default function BeritaSection() {
                   <Calendar className="h-3 w-3" />
                   {new Date(selectedNews.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </span>
+                <span className="text-xs text-[#404944]/80 flex items-center gap-1">
+                  <Clock className="h-3 w-3 text-[#cca72f]" />
+                  {formatReadingTime(readingTime(selectedNews.content))}
+                </span>
               </div>
               {selectedNews.image && (
                 <div className="mt-4 rounded-lg overflow-hidden relative aspect-video bg-[#064e3b]">
@@ -321,6 +372,67 @@ export default function BeritaSection() {
                   className="[&_p]:text-base [&_ul]:text-base [&_ol]:text-base [&_blockquote]:text-base"
                 />
               </div>
+
+              {/* Berita Terkait — same-category articles (backfilled with latest).
+                  Disembunyikan bila kosong. Klik untuk menukar konten dialog
+                  ke artikel terkait (instant swap, tidak reload halaman). */}
+              {relatedList.length > 0 && (
+                <div className="mt-8 pt-6 border-t border-[#e4e2de]">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Sparkles className="h-4 w-4 text-[#cca72f]" />
+                    <h3 className="font-display font-semibold text-[#003527] text-xs uppercase tracking-wide">
+                      Berita Terkait
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {relatedList.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => openRelatedNews(item)}
+                        className="group flex gap-3 p-2 rounded-xl border border-[#e4e2de] hover:border-[#cca72f]/40 hover:bg-[#f5f3ef] transition-all text-left focus-visible:ring-2 focus-visible:ring-[#cca72f]/40 focus-visible:outline-none"
+                      >
+                        <div className="relative w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden bg-[#064e3b]">
+                          {item.image ? (
+                            <SmartImage
+                              src={item.image}
+                              fallbackSrc="/images/hero-madrasah.webp"
+                              alt={item.title}
+                              fill
+                              className="object-cover group-hover:scale-110 transition-transform duration-500"
+                              loading="lazy"
+                              blur={false}
+                              noFade
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <BookOpen className="h-5 w-5 text-white/40" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <Badge className={`text-[9px] uppercase tracking-wide mb-1 ${categoryColors[item.category] || 'bg-[#f5f3ef] text-[#404944]'} border-0`}>
+                            {item.category}
+                          </Badge>
+                          <h4 className="font-body font-medium text-[#003527] text-xs sm:text-sm line-clamp-2 group-hover:text-[#064e3b] transition-colors leading-snug">
+                            {item.title}
+                          </h4>
+                          <div className="flex items-center gap-2 mt-1 text-[10px] text-[#404944]/70">
+                            <span className="flex items-center gap-0.5">
+                              <Calendar className="h-2.5 w-2.5" />
+                              {new Date(item.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                            <span className="flex items-center gap-0.5">
+                              <Clock className="h-2.5 w-2.5 text-[#cca72f]" />
+                              {formatReadingTime(readingTime(item.content))}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           )}
         </DialogContent>
