@@ -337,6 +337,27 @@ model Suggestion {
   updatedAt DateTime @updatedAt
 }
 
+/// Email newsletter subscribers (wali santri, alumni, masyarakat umum).
+/// Single opt-in with token-based unsubscribe — the token is embedded in
+/// unsubscribe links (shown in admin panel, embedded in future email footers).
+/// No SMTP in this project, so no double opt-in confirmation email.
+model NewsletterSubscriber {
+  id               String   @id @default(cuid())
+  email            String   @unique @db.VarChar(255)
+  /// Optional display name (e.g. "Bapak Ahmad")
+  name             String?  @db.VarChar(100)
+  /// "active" | "unsubscribed"
+  status           String   @default("active") @db.VarChar(20)
+  /// Random 32-char hex token for one-click unsubscribe links
+  unsubscribeToken String   @unique @db.VarChar(64)
+  /// Where the subscription came from: "website" | "admin"
+  source           String   @default("website") @db.VarChar(20)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status])
+}
+
 model Statistic {
   id    String @id @default(cuid())
   key   String @unique @db.VarChar(100)

@@ -1,0 +1,451 @@
+// ============================================
+// Neon PostgreSQL Schema - READY FOR MIGRATION
+// ============================================
+// Copy this file to prisma/schema.prisma when migrating to Neon
+// Then run: npx prisma db push
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url       = env("DATABASE_URL")
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String  
+  name      String  
+  email     String? 
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SiteSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+  label String?
+}
+
+model Announcement {
+  id              String   @id @default(cuid())
+  title           String  
+  content         String  
+  type            String   @default("general")
+  isActive        Boolean  @default(true)
+  priority        Int      @default(0)
+  attachmentUrl   String? 
+  attachmentType  String? 
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model WaliSantriMeeting {
+  id          String   @id @default(cuid())
+  title       String  
+  date        DateTime
+  time        String  
+  location    String? 
+  description String? 
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model News {
+  id          String   @id @default(cuid())
+  title       String  
+  content     String  
+  excerpt     String? 
+  image       String? 
+  category    String   @default("kegiatan")
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Teacher {
+  id        String   @id @default(cuid())
+  name      String  
+  position  String  
+  subject   String? 
+  image     String? 
+  phone     String? 
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  name      String  
+  class     String  
+  nis       String? 
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  title       String  
+  description String? 
+  achiever    String  
+  category    String   @default("santri")
+  level       String? 
+  year        String  
+  image       String? 
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Gallery {
+  id        String   @id @default(cuid())
+  title     String  
+  image     String  
+  category  String   @default("kegiatan")
+  year      String? 
+  type      String   @default("foto")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Program {
+  id          String   @id @default(cuid())
+  title       String  
+  description String  
+  category    String   @default("unggulan")
+  icon        String? 
+  order       Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String  
+  description String? 
+  date        DateTime
+  location    String? 
+  image       String? 
+  category    String   @default("kegiatan")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String  
+  role      String  
+  content   String  
+  image     String? 
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FAQ {
+  id        String   @id @default(cuid())
+  question  String  
+  answer    String  
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Download {
+  id        String   @id @default(cuid())
+  title     String  
+  fileUrl   String  
+  category  String   @default("formulir")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PPDBRegistration {
+  id                String   @id @default(cuid())
+  // A. Data Calon Santri
+  name              String  
+  nik               String? 
+  nokk              String? 
+  birthPlace        String  
+  birthDate         DateTime
+  gender            String? 
+  // B. Asal Sekolah
+  previousSchool    String? 
+  schoolClass       String? 
+  schoolAddress     String? 
+  // C. Data Ayah
+  fatherName        String? 
+  fatherStatus      String? 
+  fatherNik         String? 
+  fatherBirthPlace  String? 
+  fatherBirthDate   DateTime?
+  fatherEducation   String? 
+  fatherJob         String? 
+  fatherAddress     String? 
+  fatherPhone       String? 
+  // C. Data Ibu
+  motherName        String? 
+  motherStatus      String? 
+  motherNik         String? 
+  motherBirthPlace  String? 
+  motherBirthDate   DateTime?
+  motherEducation   String? 
+  motherJob         String? 
+  motherAddress     String? 
+  motherPhone       String? 
+  // Berkas persyaratan (URL Cloudinary)
+  kkUrl             String? 
+  aktaUrl           String? 
+  fotoUrl           String? 
+  // Legacy fields (backward compat)
+  parentName        String? 
+  parentPhone       String? 
+  address           String? 
+  // Status
+  status            String   @default("pending")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model PPDBSchedule {
+  id          String   @id @default(cuid())
+  title       String  
+  startDate   DateTime
+  endDate     DateTime?
+  location    String? 
+  description String? 
+  order       Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Alumni {
+  id              String   @id @default(cuid())
+  name            String  
+  year            String  
+  testimony       String? 
+  image           String? 
+  currentActivity String? 
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String  
+  email     String? 
+  phone     String? 
+  subject   String? 
+  message   String  
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Dakwah {
+  id          String   @id @default(cuid())
+  title       String  
+  content     String  
+  category    String   @default("artikel")
+  author      String? 
+  videoUrl    String? 
+  image       String? 
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model InstitutionData {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+  label String
+}
+
+model Schedule {
+  id        String   @id @default(cuid())
+  title     String  
+  day       String  
+  timeStart String  
+  timeEnd   String  
+  subject   String? 
+  teacher   String? 
+  class     String? 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PaymentInfo {
+  id          String   @id @default(cuid())
+  title       String  
+  amount      String  
+  description String? 
+  dueDate     DateTime?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  keys      String    // JSON: { p256dh, auth }
+  createdAt DateTime @default(now())
+}
+
+/// FCM device tokens — one per browser/device that granted notification permission.
+/// Used to send push notifications via Firebase Cloud Messaging (more reliable
+/// than VAPID web-push, especially on iOS Safari 16.4+ and Android).
+/// Multiple tokens per user are common (phone + laptop + tablet).
+model FcmToken {
+  id          String   @id @default(cuid())
+  /// Unique FCM registration token (long string from Firebase SDK)
+  token       String   @unique
+  /// Optional: link to admin user (for admin-specific notifications)
+  adminId     String? 
+  /// User agent (for device identification, e.g. "Chrome on Android")
+  userAgent   String? 
+  /// Platform (e.g. "Win32", "iPhone", "Linux x86_64")
+  platform    String? 
+  createdAt   DateTime @default(now())
+  /// Updated each time the token is refreshed (FCM tokens can rotate)
+  lastSeen    DateTime @default(now())
+
+  @@index([adminId])
+  @@index([lastSeen])
+}
+
+model Suggestion {
+  id        String   @id @default(cuid())
+  name      String  
+  email     String? 
+  type      String   @default("saran")
+  message   String  
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Email newsletter subscribers (wali santri, alumni, masyarakat umum).
+/// Single opt-in with token-based unsubscribe — the token is embedded in
+/// unsubscribe links (shown in admin panel, embedded in future email footers).
+/// No SMTP in this project, so no double opt-in confirmation email.
+model NewsletterSubscriber {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  /// Optional display name (e.g. "Bapak Ahmad")
+  name             String? 
+  /// "active" | "unsubscribed"
+  status           String   @default("active")
+  /// Random 32-char hex token for one-click unsubscribe links
+  unsubscribeToken String   @unique
+  /// Where the subscription came from: "website" | "admin"
+  source           String   @default("website")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status])
+}
+
+model Statistic {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+  label String
+}
+
+// === Social Features — Likes & Comments ===
+
+model NewsLike {
+  id        String   @id @default(cuid())
+  newsId    String
+  sessionId String  
+  createdAt DateTime @default(now())
+
+  @@unique([newsId, sessionId])
+}
+
+model NewsComment {
+  id        String   @id @default(cuid())
+  newsId    String
+  name      String  
+  content   String  
+  parentId  String? 
+  createdAt DateTime @default(now())
+}
+
+model DakwahLike {
+  id        String   @id @default(cuid())
+  dakwahId  String
+  sessionId String  
+  createdAt DateTime @default(now())
+
+  @@unique([dakwahId, sessionId])
+}
+
+model DakwahComment {
+  id        String   @id @default(cuid())
+  dakwahId  String
+  name      String  
+  content   String  
+  parentId  String? 
+  createdAt DateTime @default(now())
+}
+
+// === Visitor Traffic Analytics ===
+
+/// Each row = one visit by a unique visitor (anonymized hash of IP+UA).
+/// Used to compute realtime + daily/weekly/monthly traffic stats in admin.
+/// Hashes — never store raw IP/UA. Privacy-preserving.
+model Visitor {
+  id           String   @id @default(cuid())
+  /// SHA-256 hash of IP address (privacy-preserving, deterministic)
+  visitorHash  String   @unique
+  /// SHA-256 hash of User-Agent + IP (for session dedup)
+  sessionHash  String? 
+  /// Visitor's country/city (from IP, optional)
+  country      String? 
+  city         String? 
+  /// Referrer URL (truncated)
+  referrer     String? 
+  /// Page they landed on
+  path         String? 
+  /// First visit time
+  firstSeen    DateTime @default(now())
+  /// Last visit time (updated on each new visit by same visitorHash)
+  lastSeen     DateTime @default(now())
+  /// Total page views by this visitor
+  visitCount   Int      @default(1)
+  /// Index for fast daily/weekly/monthly aggregation queries
+  createdAt    DateTime @default(now())
+
+  @@index([lastSeen])
+  @@index([createdAt])
+}
+
+/// Lightweight pageview counter — one row per page load.
+/// Used for "realtime online visitors" (last 5 minutes count).
+/// Pruned periodically to keep table small.
+model PageView {
+  id        String   @id @default(cuid())
+  /// SHA-256 hash of IP (same as Visitor.visitorHash) for joining
+  visitorHash String
+  path      String  
+  /// ISO date string "YYYY-MM-DD" — indexed for fast daily aggregations
+  day       String  
+  createdAt DateTime @default(now())
+
+  @@index([day])
+  @@index([createdAt])
+  @@index([visitorHash])
+}
