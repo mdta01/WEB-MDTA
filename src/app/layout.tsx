@@ -5,7 +5,7 @@ import { NotificationManager } from "@/components/layout/NotificationManager";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import VisitorTracker from "@/components/layout/VisitorTracker";
 import { ThemeProvider } from "next-themes";
-import AdsterraAds from "@/components/ads/AdsterraAds";
+import GoogleAdSense from "@/components/ads/GoogleAdSense";
 import { getOrganizationSchema, getWebsiteSchema } from "@/lib/structured-data";
 
 // Force dynamic — fetch settings from DB for metadata + JSON-LD
@@ -74,6 +74,8 @@ export async function generateMetadata(): Promise<Metadata> {
       ...(googleVerification ? { google: googleVerification } : {}),
       other: {
         ...(bingVerification ? { 'msvalidate.01': bingVerification } : {}),
+        // AdSense site verification (publisher ID).
+        'google-adsense-account': 'ca-pub-2996349099999755',
       },
     },
     openGraph: {
@@ -249,11 +251,10 @@ export default async function RootLayout({
         <Toaster richColors position="top-center" />
         <NotificationManager />
         <SpeedInsights />
-        {/* Adsterra ads — Popunder + SocialBar (non-intrusive overlay formats).
-            Loaded with strategy="lazyOnload" so they NEVER block page render
-            or affect Core Web Vitals. Auto-excluded on /admin routes.
-            See src/components/ads/AdsterraAds.tsx for details. */}
-        <AdsterraAds />
+        {/* Google AdSense — loader script (publisher ca-pub-2996349099999755).
+            Dimuat sekali di root; unit iklan individual ditempatkan di komponen
+            terkait. Dikecualikan di /admin. */}
+        <GoogleAdSense />
         {/* PWA Service Worker — offline experience (#12).
             Caches app shell + images + API responses so users can browse
             previously visited pages offline. Registered after page load
