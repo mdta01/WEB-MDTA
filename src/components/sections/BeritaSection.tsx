@@ -102,13 +102,18 @@ export default function BeritaSection() {
 
   // Berita terkait — di-fetch saat dialog terbuka. StaleTime 5 menit agar
   // navigasi antar-artikel terkait tidak refetch berulang kali.
-  const { data: relatedNews } = useQuery<RelatedNewsItem[]>({
+  // Saat user klik kartu terkait (selectedNews.id berubah), data di-reset ke
+  // undefined selama fetch — section menampilkan skeleton, bukan list LAMA
+  // dari artikel sebelumnya (yang tidak relevan & bisa mengandung artikel
+  // yang sedang dibuka).
+  const { data: relatedNews, isFetching: isRelatedFetching } = useQuery<RelatedNewsItem[]>({
     queryKey: ['news', selectedNews?.id, 'related'],
     queryFn: () => fetch(`/api/news/${selectedNews!.id}/related?limit=4`).then(r => r.json()),
     enabled: !!selectedNews,
     staleTime: 5 * 60 * 1000,
   })
   const relatedList: RelatedNewsItem[] = Array.isArray(relatedNews) ? relatedNews : []
+  const showRelatedSkeleton = !!selectedNews && (isRelatedFetching || !Array.isArray(relatedNews))
 
   const { data, isLoading } = useQuery({
     queryKey: ['news', selectedCategory],
@@ -376,7 +381,28 @@ export default function BeritaSection() {
               {/* Berita Terkait — same-category articles (backfilled with latest).
                   Disembunyikan bila kosong. Klik untuk menukar konten dialog
                   ke artikel terkait (instant swap, tidak reload halaman). */}
-              {relatedList.length > 0 && (
+              {showRelatedSkeleton ? (
+                <div className="mt-8 pt-6 border-t border-[#e4e2de]">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Sparkles className="h-4 w-4 text-[#cca72f]" />
+                    <h3 className="font-display font-semibold text-[#003527] text-xs uppercase tracking-wide">
+                      Berita Terkait
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div key={i} className="flex gap-3 p-2 rounded-xl border border-[#e4e2de]">
+                        <Skeleton className="w-16 h-16 rounded-lg shrink-0" />
+                        <div className="flex-1 space-y-1.5">
+                          <Skeleton className="h-3 w-16" />
+                          <Skeleton className="h-3 w-full" />
+                          <Skeleton className="h-3 w-2/3" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : relatedList.length > 0 && (
                 <div className="mt-8 pt-6 border-t border-[#e4e2de]">
                   <div className="flex items-center gap-2 mb-3">
                     <Sparkles className="h-4 w-4 text-[#cca72f]" />
