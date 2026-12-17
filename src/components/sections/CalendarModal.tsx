@@ -359,7 +359,7 @@ export function CalendarModal({ open, onClose, initialType = 'masehi' }: Calenda
                     {holidaysList.length > 0 ? (
                       viewType === 'hijri' ? (
                         (holidaysList as Array<{ name: string; emoji: string; day: number; month: number; gregorian: Date; monthName: string }>).map((h, idx) => (
-                          <div key={idx} className={`p-1.5 rounded border ${h.month === hijriViewMonth ? 'bg-[#cca72f]/15/70 border-amber-200' : 'bg-white/50 border-emerald-50'}`}>
+                          <div key={idx} className={`p-1.5 rounded border ${h.month === hijriViewMonth ? 'bg-[#cca72f]/15 border-amber-200' : 'bg-white/50 border-emerald-50'}`}>
                             <div className="flex items-start gap-1.5">
                               <span className="text-sm shrink-0">{h.emoji}</span>
                               <div className="min-w-0">

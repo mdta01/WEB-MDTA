@@ -27,6 +27,17 @@ export function ThemeToggle() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), [])
 
+  // Premium cross-fade: enable a short-lived global transition class so all
+  // surfaces/ink morph smoothly (350ms) instead of snapping between themes.
+  const toggleTheme = () => {
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement
+      root.classList.add('theme-switching')
+      window.setTimeout(() => root.classList.remove('theme-switching'), 420)
+    }
+    setTheme(theme === 'dark' ? 'light' : 'dark')
+  }
+
   if (!mounted) {
     // Placeholder matches final button size to prevent layout shift.
     return <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0" aria-hidden />
@@ -36,7 +47,7 @@ export function ThemeToggle() {
 
   return (
     <button
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      onClick={toggleTheme}
       className="theme-toggle-btn flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full text-[#003527] dark:text-[#ffe088]"
       aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
       aria-pressed={isDark}
