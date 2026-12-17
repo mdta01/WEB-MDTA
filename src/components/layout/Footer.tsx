@@ -160,9 +160,27 @@ export default function Footer() {
       {/* Copyright */}
       <div className="border-t border-[#064e3b]/60 backdrop-blur-sm relative">
         <div className="container mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-[#b0f0d6]/80 text-xs">
-            &copy; {new Date().getFullYear()} {madrasahName}. Hak cipta dilindungi.
-          </p>
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+            <p className="text-[#b0f0d6]/80 text-xs">
+              &copy; {new Date().getFullYear()} {madrasahName}. Hak cipta dilindungi.
+            </p>
+            {/* Link dokumen legal — wajib tersedia & mudah ditemukan (kebijakan AdSense) */}
+            <nav aria-label="Dokumen legal" className="flex items-center gap-2 text-xs">
+              <a
+                href="/kebijakan-privasi"
+                className="text-[#b0f0d6]/90 underline underline-offset-2 hover:text-[#ffe088] transition-colors"
+              >
+                Kebijakan Privasi
+              </a>
+              <span aria-hidden className="text-[#b0f0d6]/50">·</span>
+              <a
+                href="/syarat-ketentuan"
+                className="text-[#b0f0d6]/90 underline underline-offset-2 hover:text-[#ffe088] transition-colors"
+              >
+                Syarat &amp; Ketentuan
+              </a>
+            </nav>
+          </div>
           <p className="text-[#ffe088]/80 text-xs font-medium">
             {getSetting('madrasah_copyright') || 'Mencetak Generasi Muslim yang Berilmu & Berakhlak Mulia'}
           </p>

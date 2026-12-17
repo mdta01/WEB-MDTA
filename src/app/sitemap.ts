@@ -85,6 +85,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
   }
 
+  // ============ Halaman Legal (standalone routes) ============
+  // Kebijakan Privasi & Syarat Ketentuan — wajib tersedia & mudah ditemukan
+  // (syarat kepatuhan Google AdSense + kebiasaan baik privasi).
+  entries.push({
+    url: '/kebijakan-privasi',
+    changeFrequency: 'yearly',
+    priority: 0.5,
+    lastModified: now,
+  })
+  entries.push({
+    url: '/syarat-ketentuan',
+    changeFrequency: 'yearly',
+    priority: 0.5,
+    lastModified: now,
+  })
+
   // ============ Dynamic Content (from DB) ============
   // Each article has its own SEO-indexable URL via /berita/{id} and
   // /dakwah/{id} (see src/app/berita/[id]/page.tsx and
