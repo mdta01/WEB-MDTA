@@ -24,7 +24,7 @@ import { CalendarModal } from '@/components/sections/CalendarModal'
 import { MarkdownRenderer } from '@/components/sections/MarkdownRenderer'
 import { useAppStore } from '@/store/useAppStore'
 import { saveScrollForModal } from '@/store/useAppStore'
-import { gregorianToHijri, hijriMonthNames, masehiMonthNames } from '@/lib/hijri'
+import { gregorianToHijri, hijriMonthNames, masehiMonthNames, getHijriInfo as getHijriInfoAccurate } from '@/lib/hijri'
 import { KratonSectionHeader, KratonDivider } from '@/components/kraton'
 
 // Format a Date as "15 Juli 2026 (1 Muharram 1448 H)" — Masehi + Hijri
@@ -214,7 +214,10 @@ function StatCard({ icon: Icon, label, value, color, delay }: {
   )
 }
 
-// Approximate Hijri date calculation (returns structured data for calendar display)
+// Hijri date info for calendar display — delegates to the Kemenag-accurate
+// implementation in @/lib/hijri (official month-start table 1446–1448 H +
+// timezone-safe civil-day math). The old inline approximation drifted ±1 day
+// vs the Kemenag calendar and shifted a day behind in the early morning.
 type HijriInfo = {
   day: number
   month: number // 1-12
@@ -223,29 +226,8 @@ type HijriInfo = {
   fullString: string
 }
 
-const hijriMonths = ['Muharram', 'Safar', 'Rabi\'ul Awal', 'Rabi\'ul Akhir', 'Jumadil Awal', 'Jumadil Akhir', 'Rajab', 'Sya\'ban', 'Ramadhan', 'Syawal', 'Dzulqa\'dah', 'Dzulhijjah']
-
 function getHijriInfo(date = new Date()): HijriInfo {
-  // Simple approximation: 1 Islamic year ≈ 354.36667 days
-  // Epoch: July 16, 622 CE (Julian)
-  const jd = Math.floor(date.getTime() / 86400000) + 2440587.5
-  const l = Math.floor(jd - 1948439.5 + 10632)
-  const n = Math.floor((l - 1) / 10631)
-  const lPrime = l - 10631 * n + 354
-  const j = Math.floor((10985 - lPrime) / 5316) * Math.floor((50 * lPrime) / 17719) + Math.floor(lPrime / 5670) * Math.floor((43 * lPrime) / 15238)
-  const lDPrime = lPrime - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29
-  const m = Math.floor((24 * lDPrime) / 709)
-  const d = lDPrime - Math.floor((709 * m) / 24)
-  const y = 30 * n + j - 30
-
-  const monthName = hijriMonths[m - 1] || 'Muharram'
-  return {
-    day: d,
-    month: m,
-    monthName,
-    year: y,
-    fullString: `${d} ${monthName} ${y} H`,
-  }
+  return getHijriInfoAccurate(date)
 }
 
 // Indonesian Islamic holidays by Hijri date (day, month)
@@ -278,7 +260,7 @@ function getIslamicHoliday(hijri: HijriInfo): { name: string; emoji: string } | 
 const masehiHolidays: { day: number; month: number; name: string; emoji: string }[] = [
   { day: 1, month: 1, name: 'Tahun Baru Masehi', emoji: '🎊' },
   { day: 17, month: 8, name: 'Hari Kemerdekaan RI', emoji: '🇮🇩' },
-  { day: 1, month: 5, name: 'Hari Buruh Internasional', emoji: 'workers' },
+  { day: 1, month: 5, name: 'Hari Buruh Internasional', emoji: '👷' },
   { day: 1, month: 6, name: 'Hari Lahir Pancasila', emoji: '🇮🇩' },
   { day: 2, month: 10, name: 'Hari Batik Nasional', emoji: '🎨' },
   { day: 28, month: 10, name: 'Hari Sumpah Pemuda', emoji: '🇮🇩' },
@@ -566,7 +548,13 @@ export default function BerandaSection() {
 
   const testimonials = Array.isArray(testimonialsData) ? testimonialsData : (testimonialsData?.testimonials || [])
   const news = ((Array.isArray(newsData) ? newsData : (newsData?.news || []))).slice(0, 3)
-  const events = ((Array.isArray(eventsData) ? eventsData : (eventsData?.events || []))).slice(0, 3)
+  // API returns ALL events (needed by the calendar for past months) — the
+  // homepage agenda cards only show upcoming ones (today onward).
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+  const events = ((Array.isArray(eventsData) ? eventsData : (eventsData?.events || [])) as Array<{ date: string | Date }>)
+    .filter((ev) => new Date(ev.date).getTime() >= todayStart.getTime())
+    .slice(0, 3)
   const dakwahList = ((Array.isArray(dakwahData) ? dakwahData : (dakwahData?.dakwah || []))).slice(0, 3)
 
   const statsCards = [

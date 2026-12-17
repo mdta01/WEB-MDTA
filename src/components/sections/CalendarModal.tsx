@@ -270,13 +270,15 @@ export function CalendarModal({ open, onClose, initialType = 'masehi' }: Calenda
                   <div className="grid grid-cols-7 gap-0.5">
                     {viewType === 'masehi'
                       ? masehiGrid.map((cell, idx) => (
-                          <DayCell key={idx} day={cell.day} isToday={cell.isToday} holiday={cell.holiday} islamicHoliday={cell.islamicHoliday}
+                          <DayCell key={idx} day={cell.day} isToday={cell.isToday}
+                            holiday={cell.holiday ? { ...cell.holiday, type: 'national' as const } : cell.islamicHoliday ? { ...cell.islamicHoliday, type: 'islamic' as const } : undefined}
                             hasEvent={cell.events.length > 0}
                             isSelected={selectedDate && cell.date ? selectedDate.getTime() === cell.date.getTime() : false}
                             onClick={() => cell.date && setSelectedDate(cell.date)} />
                         ))
                       : hijriGrid.map((cell, idx) => (
-                          <DayCell key={idx} day={cell.hijriDay} isToday={cell.isToday} holiday={cell.holiday}
+                          <DayCell key={idx} day={cell.hijriDay} isToday={cell.isToday}
+                            holiday={cell.holiday ? { ...cell.holiday, type: 'islamic' as const } : undefined}
                             sublabel={cell.gregDate ? `${cell.gregDate.getDate()}` : undefined} sublabelType="greg"
                             hasEvent={cell.events.length > 0}
                             isSelected={selectedDate && cell.gregDate ? selectedDate.getTime() === cell.gregDate.getTime() : false}
@@ -405,8 +407,7 @@ export function CalendarModal({ open, onClose, initialType = 'masehi' }: Calenda
 interface DayCellProps {
   day: number | null
   isToday: boolean
-  holiday?: { name: string; emoji: string }
-  islamicHoliday?: { name: string; emoji: string }
+  holiday?: { name: string; emoji: string; type: 'islamic' | 'national' }
   sublabel?: string
   sublabelType?: 'greg' | 'islamic' | 'national'
   hasEvent?: boolean
@@ -414,16 +415,16 @@ interface DayCellProps {
   onClick?: () => void
 }
 
-function DayCell({ day, isToday, holiday, islamicHoliday, sublabel, sublabelType, hasEvent, isSelected, onClick }: DayCellProps) {
+function DayCell({ day, isToday, holiday, sublabel, sublabelType, hasEvent, isSelected, onClick }: DayCellProps) {
   if (day === null) return <div className="aspect-square" />
-  const hasHoliday = !!holiday || !!islamicHoliday
-  const isNational = !!islamicHoliday === false && sublabelType === 'national'
+  const hasHoliday = !!holiday
+  const isNational = holiday?.type === 'national'
   return (
     <div
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
-      aria-label={holiday?.name || islamicHoliday?.name || (hasEvent ? `Tanggal ${day} — ada agenda` : `Tanggal ${day}`)}
-      title={holiday?.name || islamicHoliday?.name || (hasEvent ? 'Ada agenda' : undefined)}
+      aria-label={holiday?.name || (hasEvent ? `Tanggal ${day} — ada agenda` : `Tanggal ${day}`)}
+      title={holiday?.name || (hasEvent ? 'Ada agenda' : undefined)}
       onClick={onClick}
       onKeyDown={onClick ? (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -441,7 +442,7 @@ function DayCell({ day, isToday, holiday, islamicHoliday, sublabel, sublabelType
     >
       <span className="leading-none">{day}</span>
       {sublabel && <span className={`text-[8px] leading-none mt-0.5 ${isToday ? 'text-white/70' : 'text-[#404944]/80'}`}>{sublabel}</span>}
-      {hasHoliday && <span className="absolute bottom-0 right-0 text-[8px] sm:text-[9px]">{holiday?.emoji || islamicHoliday?.emoji}</span>}
+      {hasHoliday && <span className="absolute bottom-0 right-0 text-[8px] sm:text-[9px]">{holiday?.emoji}</span>}
       {hasEvent && <span className={`absolute bottom-0 left-0 w-1.5 h-1.5 rounded-full ${isToday ? 'bg-white' : 'bg-[#003527]/80'}`} />}
     </div>
   )

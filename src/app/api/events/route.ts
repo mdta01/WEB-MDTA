@@ -3,11 +3,9 @@ import { db } from '@/lib/db'
 
 export async function GET() {
   try {
-    const today = new Date()
+    // Return ALL events: the calendar can navigate to past months and must
+    // highlight events there too (filtering to upcoming happens client-side).
     const events = await db.event.findMany({
-      where: {
-        date: { gte: today },
-      },
       orderBy: { date: 'asc' },
     })
     return NextResponse.json(events)
