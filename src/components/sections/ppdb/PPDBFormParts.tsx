@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import {
   User, Users, CheckCircle2,
-  AlertCircle,
+  AlertCircle, Home, ScanText,
 } from 'lucide-react'
 import { useId, isValidElement, cloneElement, type ReactElement } from 'react'
 
@@ -33,7 +33,9 @@ import { useId, isValidElement, cloneElement, type ReactElement } from 'react'
 export const STEPS = [
   { id: 0, label: 'Data Calon Santri', icon: User, short: 'Santri' },
   { id: 1, label: 'Data Orang Tua', icon: Users, short: 'Orang Tua' },
-  { id: 2, label: 'Konfirmasi & Kirim', icon: CheckCircle2, short: 'Kirim' },
+  { id: 2, label: 'Wali & Domisili', icon: Home, short: 'Wali' },
+  { id: 3, label: 'Scan Berkas', icon: ScanText, short: 'Scan' },
+  { id: 4, label: 'Konfirmasi & Kirim', icon: CheckCircle2, short: 'Kirim' },
 ] as const
 
 // ============ Progress Indicator ============

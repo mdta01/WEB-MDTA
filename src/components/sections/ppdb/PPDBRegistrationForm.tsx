@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   User, Users, CheckCircle2, ChevronRight, ChevronLeft,
   Send, Loader2, UserCheck,
-  Home, Phone, School, MapPin, Calendar,
+  Home, Phone, School, MapPin, Calendar, ScanText,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -22,34 +22,26 @@ import {
   PreviewSection, PreviewRow,
   formatDate, formatGender, formatStatus,
 } from './PPDBFormParts'
+import { PPDBScanUpload, ScanSummaryChip, type PPDBScanImage } from './PPDBScanUpload'
 
 /**
- * PPDBRegistrationForm — Multi-step registration form (3 steps).
+ * PPDBRegistrationForm — Multi-step registration form (5 langkah).
  *
- * Steps (matches the madrasah's requested field list, sections A–C):
- *  1. Data Calon Santri
- *     A. Data diri: nama, NIK, nomor KK, tempat/tanggal lahir, jenis kelamin
- *     B. Asal sekolah: nama sekolah, kelas, alamat sekolah
- *  2. Data Orang Tua — "Data Ayah" & "Data Ibu" sub-sections (9 fields each:
- *     nama, status, NIK, tempat/tanggal lahir, pendidikan, pekerjaan,
- *     alamat, no. HP). At least ONE parent phone number is required.
- *  3. Konfirmasi & Kirim — live preview of all entered data + confirmation
- *     checkbox + submit.
+ * Langkah (mengikuti borang resmi panitia):
+ *  1. Data Calon Santri — identitas (nama, NIK, NISN, nomor KK, tempat/
+ *     tanggal lahir, jenis kelamin, alamat, jumlah saudara, anak ke-) +
+ *     asal sekolah (nama, kelas, alamat).
+ *  2. Data Orang Tua — Data Ayah & Data Ibu (nama, status hidup/meninggal,
+ *     NIK, tempat/tanggal lahir, pendidikan, pekerjaan, alamat, no. HP).
+ *  3. Wali & Domisili — data wali (opsional) + status tempat tinggal
+ *     (status rumah, tinggal bersama, nomor HP/WA).
+ *  4. Scan Berkas — foto KK & akta lewat kamera, dibaca otomatis (OCR)
+ *     untuk mengisi kolom, digabung jadi PDF saat dikirim.
+ *  5. Konfirmasi & Kirim — pratinjau semua data + pernyataan kebenaran.
  *
- * Berkas persyaratan (KK, Akta, Pas Foto) tidak lagi diunggah melalui
- * form — calon santri menyerahkan berkas secara offline ke panitia.
- * PPDBFileUpload.tsx tetap dipertahankan untuk penggunaan mendatang.
- *
- * Features:
- *  - Progress indicator with clickable completed steps
- *  - Per-step validation (required fields, format checks)
- *  - Live preview of all entered data on step 3
- *  - Framer-motion slide/fade transitions between steps
- *  - Toast notifications on submit success/error
- *  - Submits to /api/ppdb with all entered data
- *
- * Shared sub-components (ProgressIndicator, StepHeader, Field, SubHeading,
- * Preview*) live in ./PPDBFormParts to keep this file under 800 lines.
+ * Satu pintu PPDB: bila NEXT_PUBLIC_PPDB_API_URL di-set, seluruh data +
+ * berkas (multipart) dikirim langsung ke server SIMADIN (D1 + R2, dikelola
+ * panel admin SIMADIN). Kosong = perilaku lama (API madinmu + Cloudinary).
  */
 
 // ============ Types ============
@@ -58,10 +50,14 @@ interface PPDBFormData {
   // A. Data Calon Santri
   name: string
   nik: string
+  nisn: string
   nokk: string
   gender: string
   birthPlace: string
   birthDate: string
+  address: string
+  siblingsCount: string
+  childOrder: string
   // B. Asal Sekolah
   previousSchool: string
   schoolClass: string
@@ -86,15 +82,31 @@ interface PPDBFormData {
   motherJob: string
   motherAddress: string
   motherPhone: string
+  // D. Data Wali
+  guardianName: string
+  guardianNik: string
+  guardianBirthPlace: string
+  guardianBirthDate: string
+  guardianEducation: string
+  guardianJob: string
+  guardianAddress: string
+  // E. Status Tempat Tinggal & Kontak
+  housingStatus: string
+  livingWith: string
+  contactPhone: string
 }
 
 const EMPTY_FORM: PPDBFormData = {
-  name: '', nik: '', nokk: '', gender: '', birthPlace: '', birthDate: '',
+  name: '', nik: '', nisn: '', nokk: '', gender: '', birthPlace: '', birthDate: '',
+  address: '', siblingsCount: '', childOrder: '',
   previousSchool: '', schoolClass: '', schoolAddress: '',
   fatherName: '', fatherStatus: 'hidup', fatherNik: '', fatherBirthPlace: '',
   fatherBirthDate: '', fatherEducation: '', fatherJob: '', fatherAddress: '', fatherPhone: '',
   motherName: '', motherStatus: 'hidup', motherNik: '', motherBirthPlace: '',
   motherBirthDate: '', motherEducation: '', motherJob: '', motherAddress: '', motherPhone: '',
+  guardianName: '', guardianNik: '', guardianBirthPlace: '', guardianBirthDate: '',
+  guardianEducation: '', guardianJob: '', guardianAddress: '',
+  housingStatus: '', livingWith: '', contactPhone: '',
 }
 
 /** Error map — per-field errors plus a synthetic key for the cross-field phone rule. */
@@ -102,19 +114,38 @@ type PPDBFormErrors = Partial<Record<keyof PPDBFormData, string>> & { phoneGroup
 
 // ============ Shared constants & helpers ============
 
-/** Pendidikan options (same list for ayah & ibu). */
+/** Pendidikan options (same list for ayah, ibu, wali). */
 const EDUCATION_OPTIONS = [
   'Tidak Sekolah', 'SD/MI', 'SMP/MTs', 'SMA/MA/SMK', 'Diploma', 'S1', 'S2', 'S3',
 ] as const
 
+/** Status rumah — borang bagian 7 (nilai dikirim apa adanya ke server). */
+const HOUSING_OPTIONS = [
+  { value: 'nenek', label: 'Rumah Nenek' },
+  { value: 'orang_tua', label: 'Rumah Orang Tua' },
+  { value: 'saudara', label: 'Rumah Saudara' },
+  { value: 'dinas', label: 'Rumah Dinas' },
+  { value: 'sewa', label: 'Sewa/Kontrak' },
+] as const
+
+/** Tinggal bersama — borang bagian 7. */
+const LIVING_WITH_OPTIONS = [
+  { value: 'orang_tua', label: 'Orang Tua' },
+  { value: 'wali', label: 'Wali' },
+  { value: 'saudara', label: 'Saudara' },
+  { value: 'panti', label: 'Panti' },
+  { value: 'pesantren', label: 'Pesantren' },
+] as const
+
 const NIK_RE = /^\d{16}$/
+const NISN_RE = /^\d{10}$/
 const PHONE_RE = /^\d{8,15}$/
 
 /** Strip common phone formatting chars so "+62 812-..." still validates. */
 const cleanPhone = (v: string) => v.replace(/[\s\-+()]/g, '').trim()
 
-/** Digits-only filter for NIK / Nomor KK inputs (inputMode numeric). */
-const digitsOnly = (v: string) => v.replace(/\D/g, '').slice(0, 16)
+/** Digits-only filter for NIK / Nomor KK / NISN inputs (inputMode numeric). */
+const digitsOnly = (v: string, max = 16) => v.replace(/\D/g, '').slice(0, max)
 
 type ParentPrefix = 'father' | 'mother'
 type ParentSuffix =
@@ -124,6 +155,97 @@ type ParentSuffix =
 /** Maps ('father', 'Nik') → 'fatherNik' form key. */
 function parentKey(prefix: ParentPrefix, suffix: ParentSuffix): keyof PPDBFormData {
   return `${prefix}${suffix}` as keyof PPDBFormData
+}
+
+/** dataURL untuk pratinjau foto scan. */
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error('gagal membaca file'))
+    reader.readAsDataURL(file)
+  })
+}
+
+/**
+ * Gabungkan foto-foto scan menjadi SATU berkas PDF (A4, satu halaman per
+ * foto, foto pas-pas halaman). Dipanggil saat formulir dikirim sehingga
+ * server SIMADIN/R2 menerima PDF rapi — bukan tumpukan JPG.
+ *
+ * jsPDF dimuat dinamis (hanya saat benar-benar dikirim) agar tidak membebani
+ * bundle awal halaman PPDB.
+ */
+async function scansToPdfFile(images: PPDBScanImage[], fileName: string): Promise<File> {
+  const { jsPDF } = await import('jspdf')
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' })
+  const margin = 24
+  const pageW = pdf.internal.pageSize.getWidth() - margin * 2
+  const pageH = pdf.internal.pageSize.getHeight() - margin * 2
+
+  for (let i = 0; i < images.length; i++) {
+    // Normalisasi ke JPEG via canvas: downscale foto besar, lepas EXIF,
+    // konversi WebP/HEIC-ish → JPEG yang pasti dikenal jsPDF.
+    const jpegDataUrl = await new Promise<string>((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => {
+        const maxDim = 2000
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight))
+        const w = Math.max(1, Math.round(img.naturalWidth * scale))
+        const h = Math.max(1, Math.round(img.naturalHeight * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return reject(new Error('canvas tidak tersedia'))
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, w, h)
+        ctx.drawImage(img, 0, 0, w, h)
+        resolve(canvas.toDataURL('image/jpeg', 0.85))
+        URL.revokeObjectURL(img.src)
+      }
+      img.onerror = () => reject(new Error('foto tidak dapat dibaca'))
+      img.src = URL.createObjectURL(images[i].file)
+    })
+
+    if (i > 0) pdf.addPage('a4', 'portrait')
+    // Ukuran asli gambar (dari dataURL) untuk fit contain.
+    const size = await new Promise<{ w: number; h: number }>((resolve) => {
+      const probe = new Image()
+      probe.onload = () => resolve({ w: probe.naturalWidth || 1, h: probe.naturalHeight || 1 })
+      probe.src = jpegDataUrl
+    })
+    const fitScale = Math.min(pageW / size.w, pageH / size.h)
+    const drawW = size.w * fitScale
+    const drawH = size.h * fitScale
+    const x = margin + (pageW - drawW) / 2
+    const y = margin + (pageH - drawH) / 2
+    pdf.addImage(jpegDataUrl, 'JPEG', x, y, drawW, drawH)
+  }
+
+  const blob = pdf.output('blob')
+  return new File([blob], fileName, { type: 'application/pdf' })
+}
+
+/** Unggah berkas (PDF hasil scan) langsung ke Cloudinary via tanda tangan. */
+async function uploadScanToCloudinary(file: File, resourceType: 'image' | 'raw'): Promise<string> {
+  const sigRes = await fetch('/api/ppdb/upload-signature', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resourceType }),
+  })
+  if (!sigRes.ok) throw new Error('signature')
+  const sig = await sigRes.json()
+
+  const form = new FormData()
+  form.append('file', file)
+  form.append('api_key', String(sig.api_key))
+  form.append('timestamp', String(sig.timestamp))
+  form.append('signature', String(sig.signature))
+  form.append('folder', String(sig.folder))
+  const res = await fetch(String(sig.upload_url), { method: 'POST', body: form })
+  if (!res.ok) throw new Error('upload')
+  const data = await res.json()
+  return String(data.secure_url)
 }
 
 // ============ Main Component ============
@@ -138,14 +260,20 @@ export function PPDBRegistrationForm() {
   const [submittedRegistrationNumber, setSubmittedRegistrationNumber] = useState<string | null>(null)
   const [confirmChecked, setConfirmChecked] = useState(false)
 
+  /** Foto scan per dokumen — digabung menjadi PDF saat dikirim. */
+  const [kkScans, setKkScans] = useState<PPDBScanImage[]>([])
+  const [aktaScans, setAktaScans] = useState<PPDBScanImage[]>([])
+  const [ocrLoading, setOcrLoading] = useState<{ kk: boolean; akta: boolean }>({ kk: false, akta: false })
+  const [ocrDone, setOcrDone] = useState<{ kk: boolean; akta: boolean }>({ kk: false, akta: false })
+
   // Single-source-of-truth field updater
   const updateField = useCallback(
     <K extends keyof PPDBFormData>(key: K, val: PPDBFormData[K]) => {
       setFormData((prev) => ({ ...prev, [key]: val }))
       // Clear field-specific error on edit; also clear the cross-field
-      // "at least one phone" error when either parent phone is edited.
+      // "at least one phone" error when any contact field is edited.
       setErrors((prev) => {
-        const isPhoneKey = key === 'fatherPhone' || key === 'motherPhone'
+        const isPhoneKey = key === 'fatherPhone' || key === 'motherPhone' || key === 'contactPhone'
         if (!prev[key] && !(isPhoneKey && prev.phoneGroup)) return prev
         const next: PPDBFormErrors = { ...prev }
         next[key] = ''
@@ -154,6 +282,93 @@ export function PPDBRegistrationForm() {
       })
     },
     []
+  )
+
+  // ============ Scan handlers ============
+
+  const addScans = useCallback(async (kind: 'kk' | 'akta', files: File[]) => {
+    const mapped: PPDBScanImage[] = []
+    for (const file of files) {
+      try {
+        mapped.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, file, dataUrl: await fileToDataUrl(file) })
+      } catch {
+        toast.error('Ada foto yang gagal dibaca. Coba ambil ulang.')
+      }
+    }
+    if (mapped.length === 0) return
+    if (kind === 'kk') setKkScans((prev) => [...prev, ...mapped])
+    else setAktaScans((prev) => [...prev, ...mapped])
+    if (kind === 'kk') setOcrDone((prev) => ({ ...prev, kk: false }))
+    else setOcrDone((prev) => ({ ...prev, akta: false }))
+    toast.success(`${files.length} foto ${kind === 'kk' ? 'KK' : 'akta'} ditambahkan`, {
+      description: 'Jadi satu PDF saat pendaftaran dikirim.',
+    })
+  }, [])
+
+  const removeScan = useCallback((kind: 'kk' | 'akta', id: string) => {
+    if (kind === 'kk') setKkScans((prev) => prev.filter((img) => img.id !== id))
+    else setAktaScans((prev) => prev.filter((img) => img.id !== id))
+  }, [])
+
+  /** Baca otomatis (OCR) — kirim foto pertama ke server madinmu. */
+  const runOcr = useCallback(
+    async (kind: 'kk' | 'akta') => {
+      const scans = kind === 'kk' ? kkScans : aktaScans
+      if (scans.length === 0) return
+      setOcrLoading((prev) => ({ ...prev, [kind]: true }))
+      try {
+        const fd = new FormData()
+        fd.append('kind', kind)
+        fd.append('file', scans[0].file)
+        const res = await fetch('/api/ppdb/ocr', { method: 'POST', body: fd })
+        const body = await res.json().catch(() => ({}))
+        if (!res.ok) {
+          toast.error('Pembacaan otomatis gagal', {
+            description: body?.error ?? 'Silakan isi kolom secara manual.',
+          })
+          return
+        }
+        const fields = body?.data?.fields as Record<string, string | null> | null
+        if (!fields) {
+          toast.info('Dokumen tidak dapat dibaca otomatis', {
+            description: 'Silakan lanjut mengisi kolom secara manual.',
+          })
+          return
+        }
+        // Isi hanya kolom yang masih kosong — jangan menimpa isian manual.
+        let filled = 0
+        for (const [key, value] of Object.entries(fields)) {
+          if (!value) continue
+          const formKey = key as keyof PPDBFormData
+          if (key === 'gender' && !formData.gender) {
+            updateField('gender', value)
+            filled += 1
+            continue
+          }
+          if (typeof formData[formKey] === 'string' && !(formData[formKey] as string).trim()) {
+            updateField(formKey, value as never)
+            filled += 1
+          }
+        }
+        setOcrDone((prev) => ({ ...prev, [kind]: true }))
+        if (filled > 0) {
+          toast.success(`${filled} kolom terisi otomatis dari ${kind === 'kk' ? 'KK' : 'akta'}`, {
+            description: 'Periksa kembali hasil bacaan sebelum mengirim.',
+          })
+        } else {
+          toast.info('Tidak ada kolom baru yang terisi', {
+            description: 'Semua kolom hasil bacaan sudah terisi manual.',
+          })
+        }
+      } catch {
+        toast.error('Pembacaan otomatis gagal', {
+          description: 'Periksa koneksi internet dan coba lagi, atau isi manual.',
+        })
+      } finally {
+        setOcrLoading((prev) => ({ ...prev, [kind]: false }))
+      }
+    },
+    [kkScans, aktaScans, formData, updateField]
   )
 
   // ============ Per-step validation ============
@@ -172,11 +387,23 @@ export function PPDBRegistrationForm() {
             newErrors.birthDate = 'Tanggal lahir tidak valid'
           }
         }
-        // NIK & Nomor KK — optional, but exactly 16 digits when filled
+        // NIK, Nomor KK — optional, exactly 16 digits when filled
         const nik = formData.nik.trim()
         if (nik && !NIK_RE.test(nik)) newErrors.nik = 'NIK harus tepat 16 digit angka'
         const nokk = formData.nokk.trim()
         if (nokk && !NIK_RE.test(nokk)) newErrors.nokk = 'Nomor KK harus tepat 16 digit angka'
+        // NISN — optional, exactly 10 digits when filled
+        const nisn = formData.nisn.trim()
+        if (nisn && !NISN_RE.test(nisn)) newErrors.nisn = 'NISN harus tepat 10 digit angka'
+        // Jumlah saudara / anak ke- — optional, angka wajar
+        const siblings = formData.siblingsCount.trim()
+        if (siblings && (!/^\d+$/.test(siblings) || Number(siblings) > 30)) {
+          newErrors.siblingsCount = 'Jumlah saudara harus angka 0-30'
+        }
+        const childOrder = formData.childOrder.trim()
+        if (childOrder && (!/^\d+$/.test(childOrder) || Number(childOrder) < 1 || Number(childOrder) > 30)) {
+          newErrors.childOrder = '"Anak ke-" harus angka 1-30'
+        }
       }
 
       if (currentStep === 1) {
@@ -189,7 +416,8 @@ export function PPDBRegistrationForm() {
         if (motherNik && !NIK_RE.test(motherNik)) {
           newErrors.motherNik = 'NIK ibu harus tepat 16 digit angka'
         }
-        // No. HP ayah/ibu — optional per field, but AT LEAST ONE is required
+        // Kontak: No. HP ayah/ibu opsional per field, tetapi minimal SATU
+        // nomor harus ada — bisa juga No. HP/WA di langkah Wali & Domisili.
         const fatherPhoneClean = cleanPhone(formData.fatherPhone)
         if (fatherPhoneClean && !PHONE_RE.test(fatherPhoneClean)) {
           newErrors.fatherPhone = 'Format nomor HP ayah tidak valid'
@@ -198,12 +426,28 @@ export function PPDBRegistrationForm() {
         if (motherPhoneClean && !PHONE_RE.test(motherPhoneClean)) {
           newErrors.motherPhone = 'Format nomor HP ibu tidak valid'
         }
-        if (!fatherPhoneClean && !motherPhoneClean) {
-          newErrors.phoneGroup = 'Minimal satu nomor HP orang tua wajib diisi'
+        const contactClean = cleanPhone(formData.contactPhone)
+        if (!fatherPhoneClean && !motherPhoneClean && !contactClean) {
+          newErrors.phoneGroup = 'Minimal satu nomor kontak (HP ayah/ibu atau HP/WA di langkah berikutnya)'
         }
       }
 
       if (currentStep === 2) {
+        // NIK wali — optional, 16 digit bila diisi
+        const guardianNik = formData.guardianNik.trim()
+        if (guardianNik && !NIK_RE.test(guardianNik)) {
+          newErrors.guardianNik = 'NIK wali harus tepat 16 digit angka'
+        }
+        // Nomor HP/WA utama — wajib (kontak panitia menghubungi via WA)
+        const contactClean = cleanPhone(formData.contactPhone)
+        if (!contactClean) {
+          newErrors.contactPhone = 'Nomor HP/WA wajib diisi (panitia menghubungi via WhatsApp)'
+        } else if (!PHONE_RE.test(contactClean)) {
+          newErrors.contactPhone = 'Format nomor HP/WA tidak valid'
+        }
+      }
+
+      if (currentStep === 4) {
         if (!confirmChecked) {
           toast.error('Harap centang pernyataan kebenaran data sebelum mengirim')
           return false
@@ -255,15 +499,15 @@ export function PPDBRegistrationForm() {
   // ============ Form submission ============
   /**
    * Satu pintu PPDB: bila NEXT_PUBLIC_PPDB_API_URL di-set, pendaftaran
-   * dikirim langsung ke server SIMADIN (data masuk ke D1 + dikelola di
-   * panel admin SIMADIN). Kosong = perilaku lama (API madinmu). Dokumen
-   * persyaratan tetap diserahkan offline ke panitia.
+   * (data + PDF hasil scan) dikirim multipart langsung ke server SIMADIN.
+   * Kosong = perilaku lama: PDF diunggah ke Cloudinary lalu URL-nya
+   * disimpan lewat API madinmu.
    */
   const SIMADIN_API_URL = (process.env.NEXT_PUBLIC_PPDB_API_URL ?? '').replace(/\/$/, '')
 
   const handleSubmit = async () => {
-    // Final validation — run all steps
-    for (let i = 0; i < 2; i++) {
+    // Final validation — run all data steps
+    for (let i = 0; i < 4; i++) {
       if (!validateStep(i)) {
         setStep(i)
         return
@@ -276,101 +520,186 @@ export function PPDBRegistrationForm() {
 
     setSubmitting(true)
     try {
-      // Payload — keys exactly as accepted by POST /api/ppdb
-      const payload = {
-        // A. Data Calon Santri
-        name: formData.name.trim(),
-        nik: formData.nik.trim() || null,
-        nokk: formData.nokk.trim() || null,
-        gender: formData.gender,
-        birthPlace: formData.birthPlace.trim(),
-        birthDate: formData.birthDate,
-        // B. Asal Sekolah
-        previousSchool: formData.previousSchool.trim() || null,
-        schoolClass: formData.schoolClass.trim() || null,
-        schoolAddress: formData.schoolAddress.trim() || null,
-        // C. Data Ayah
-        fatherName: formData.fatherName.trim() || null,
-        fatherStatus: formData.fatherStatus || null,
-        fatherNik: formData.fatherNik.trim() || null,
-        fatherBirthPlace: formData.fatherBirthPlace.trim() || null,
-        fatherBirthDate: formData.fatherBirthDate || undefined,
-        fatherEducation: formData.fatherEducation || null,
-        fatherJob: formData.fatherJob.trim() || null,
-        fatherAddress: formData.fatherAddress.trim() || null,
-        fatherPhone: formData.fatherPhone.trim() || null,
-        // C. Data Ibu
-        motherName: formData.motherName.trim() || null,
-        motherStatus: formData.motherStatus || null,
-        motherNik: formData.motherNik.trim() || null,
-        motherBirthPlace: formData.motherBirthPlace.trim() || null,
-        motherBirthDate: formData.motherBirthDate || undefined,
-        motherEducation: formData.motherEducation || null,
-        motherJob: formData.motherJob.trim() || null,
-        motherAddress: formData.motherAddress.trim() || null,
-        motherPhone: formData.motherPhone.trim() || null,
+      // --- Siapkan PDF hasil scan (bila ada foto) ---
+      let kkPdf: File | null = null
+      let aktaPdf: File | null = null
+      const hasScans = kkScans.length > 0 || aktaScans.length > 0
+      if (hasScans) {
+        if (kkScans.length > 0) {
+          kkPdf = await scansToPdfFile(kkScans, 'kartu-keluarga.pdf')
+        }
+        if (aktaScans.length > 0) {
+          aktaPdf = await scansToPdfFile(aktaScans, 'akta-kelahiran.pdf')
+        }
       }
 
-      const res = SIMADIN_API_URL
-        ? await fetch(`${SIMADIN_API_URL}/api/ppdb/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              // Pemetaan nama kolom formulir → tipe domain SIMADIN.
-              fullName: formData.name.trim(),
-              nik: formData.nik.trim() || null,
-              familyCardNumber: formData.nokk.trim() || null,
-              gender: formData.gender,
-              birthPlace: formData.birthPlace.trim(),
-              birthDate: formData.birthDate,
-              previousSchool: formData.previousSchool.trim() || null,
-              previousSchoolClass: formData.schoolClass.trim() || null,
-              previousSchoolAddress: formData.schoolAddress.trim() || null,
-              fatherName: formData.fatherName.trim() || null,
-              fatherStatus: formData.fatherStatus || null,
-              fatherNik: formData.fatherNik.trim() || null,
-              fatherBirthPlace: formData.fatherBirthPlace.trim() || null,
-              fatherBirthDate: formData.fatherBirthDate || undefined,
-              fatherEducation: formData.fatherEducation || null,
-              fatherJob: formData.fatherJob.trim() || null,
-              fatherAddress: formData.fatherAddress.trim() || null,
-              fatherPhone: formData.fatherPhone.trim() || null,
-              motherName: formData.motherName.trim() || null,
-              motherStatus: formData.motherStatus || null,
-              motherNik: formData.motherNik.trim() || null,
-              motherBirthPlace: formData.motherBirthPlace.trim() || null,
-              motherBirthDate: formData.motherBirthDate || undefined,
-              motherEducation: formData.motherEducation || null,
-              motherJob: formData.motherJob.trim() || null,
-              motherAddress: formData.motherAddress.trim() || null,
-              motherPhone: formData.motherPhone.trim() || null,
-            }),
-          })
-        : await fetch('/api/ppdb', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          })
+      // --- Susun payload dari formulir ---
+      const trim = (v: string) => v.trim() || null
+      const genderSimadin = formData.gender === 'laki-laki' ? 'L' : formData.gender === 'perempuan' ? 'P' : null
+      const numOrNull = (v: string) => {
+        const n = Number(v.trim())
+        return v.trim() && Number.isFinite(n) ? n : null
+      }
 
-      if (res.ok) {
-        const okData = await res.json().catch(() => ({}))
-        setSubmittedRegistrationNumber(okData?.data?.registrationNumber ?? null)
-        toast.success('Pendaftaran berhasil dikirim!', {
-          description: okData?.data?.registrationNumber
-            ? `Nomor pendaftaran Anda: ${okData.data.registrationNumber}. Panitia akan menghubungi Anda via WhatsApp.`
-            : 'Panitia akan menghubungi Anda via WhatsApp.',
-          duration: 8000,
+      if (SIMADIN_API_URL) {
+        // Jalur SIMADIN — multipart satu permintaan (data + berkas PDF).
+        const fd = new FormData()
+        fd.set('fullName', formData.name.trim())
+        fd.set('birthPlace', formData.birthPlace.trim())
+        fd.set('birthDate', formData.birthDate)
+        if (genderSimadin) fd.set('gender', genderSimadin)
+        const simadinFields: [string, string | null][] = [
+          ['nik', trim(formData.nik)],
+          ['nisn', trim(formData.nisn)],
+          ['familyCardNumber', trim(formData.nokk)],
+          ['address', trim(formData.address)],
+          ['siblingsCount', formData.siblingsCount.trim() ? String(numOrNull(formData.siblingsCount)) : null],
+          ['childOrder', formData.childOrder.trim() ? String(numOrNull(formData.childOrder)) : null],
+          ['previousSchool', trim(formData.previousSchool)],
+          ['previousSchoolClass', trim(formData.schoolClass)],
+          ['previousSchoolAddress', trim(formData.schoolAddress)],
+          ['fatherName', trim(formData.fatherName)],
+          ['fatherStatus', trim(formData.fatherStatus)],
+          ['fatherNik', trim(formData.fatherNik)],
+          ['fatherBirthPlace', trim(formData.fatherBirthPlace)],
+          ['fatherBirthDate', trim(formData.fatherBirthDate)],
+          ['fatherEducation', trim(formData.fatherEducation)],
+          ['fatherJob', trim(formData.fatherJob)],
+          ['fatherAddress', trim(formData.fatherAddress)],
+          ['fatherPhone', trim(formData.fatherPhone)],
+          ['motherName', trim(formData.motherName)],
+          ['motherStatus', trim(formData.motherStatus)],
+          ['motherNik', trim(formData.motherNik)],
+          ['motherBirthPlace', trim(formData.motherBirthPlace)],
+          ['motherBirthDate', trim(formData.motherBirthDate)],
+          ['motherEducation', trim(formData.motherEducation)],
+          ['motherJob', trim(formData.motherJob)],
+          ['motherAddress', trim(formData.motherAddress)],
+          ['motherPhone', trim(formData.motherPhone)],
+          ['guardianName', trim(formData.guardianName)],
+          ['guardianNik', trim(formData.guardianNik)],
+          ['guardianBirthPlace', trim(formData.guardianBirthPlace)],
+          ['guardianBirthDate', trim(formData.guardianBirthDate)],
+          ['guardianEducation', trim(formData.guardianEducation)],
+          ['guardianJob', trim(formData.guardianJob)],
+          ['guardianAddress', trim(formData.guardianAddress)],
+          ['housingStatus', trim(formData.housingStatus)],
+          ['livingWith', trim(formData.livingWith)],
+          ['contactPhone', trim(formData.contactPhone)],
+        ]
+        for (const [key, value] of simadinFields) {
+          if (value) fd.set(key, value)
+        }
+        if (kkPdf) fd.set('kk', kkPdf)
+        if (aktaPdf) fd.set('akta', aktaPdf)
+
+        const res = await fetch(`${SIMADIN_API_URL}/api/ppdb/register`, {
+          method: 'POST',
+          body: fd,
         })
-        setSubmitted(true)
-        setFormData(EMPTY_FORM)
-        setStep(0)
-        setConfirmChecked(false)
-        setErrors({})
+
+        if (res.ok) {
+          const okData = await res.json().catch(() => ({}))
+          setSubmittedRegistrationNumber(okData?.data?.registrationNumber ?? null)
+          toast.success('Pendaftaran berhasil dikirim!', {
+            description: okData?.data?.registrationNumber
+              ? `Nomor pendaftaran Anda: ${okData.data.registrationNumber}. Panitia akan menghubungi Anda via WhatsApp.`
+              : 'Panitia akan menghubungi Anda via WhatsApp.',
+            duration: 8000,
+          })
+          finishSubmission()
+        } else {
+          const errData = await res.json().catch(() => ({}))
+          toast.error('Gagal mengirim pendaftaran', {
+            description: errData?.error?.message || errData?.error || 'Silakan coba lagi atau hubungi panitia.',
+          })
+        }
       } else {
-        const errData = await res.json().catch(() => ({}))
-        toast.error('Gagal mengirim pendaftaran', {
-          description: errData?.error || 'Silakan coba lagi atau hubungi panitia.',
+        // Jalur lama (API madinmu) — PDF diunggah ke Cloudinary, URL disimpan.
+        let kkUrl: string | null = null
+        let aktaUrl: string | null = null
+        try {
+          if (kkPdf) kkUrl = await uploadScanToCloudinary(kkPdf, 'raw')
+          if (aktaPdf) aktaUrl = await uploadScanToCloudinary(aktaPdf, 'raw')
+        } catch {
+          toast.error('Unggah berkas scan gagal', {
+            description: 'Periksa koneksi internet Anda, lalu coba kirim lagi.',
+          })
+          setSubmitting(false)
+          return
+        }
+
+        const payload = {
+          // A. Data Calon Santri
+          name: formData.name.trim(),
+          nik: trim(formData.nik),
+          nisn: trim(formData.nisn),
+          nokk: trim(formData.nokk),
+          gender: formData.gender,
+          birthPlace: formData.birthPlace.trim(),
+          birthDate: formData.birthDate,
+          address: trim(formData.address),
+          siblingsCount: numOrNull(formData.siblingsCount),
+          childOrder: numOrNull(formData.childOrder),
+          // B. Asal Sekolah
+          previousSchool: trim(formData.previousSchool),
+          schoolClass: trim(formData.schoolClass),
+          schoolAddress: trim(formData.schoolAddress),
+          // C. Data Ayah
+          fatherName: trim(formData.fatherName),
+          fatherStatus: trim(formData.fatherStatus),
+          fatherNik: trim(formData.fatherNik),
+          fatherBirthPlace: trim(formData.fatherBirthPlace),
+          fatherBirthDate: formData.fatherBirthDate || undefined,
+          fatherEducation: trim(formData.fatherEducation),
+          fatherJob: trim(formData.fatherJob),
+          fatherAddress: trim(formData.fatherAddress),
+          fatherPhone: trim(formData.fatherPhone),
+          // C. Data Ibu
+          motherName: trim(formData.motherName),
+          motherStatus: trim(formData.motherStatus),
+          motherNik: trim(formData.motherNik),
+          motherBirthPlace: trim(formData.motherBirthPlace),
+          motherBirthDate: formData.motherBirthDate || undefined,
+          motherEducation: trim(formData.motherEducation),
+          motherJob: trim(formData.motherJob),
+          motherAddress: trim(formData.motherAddress),
+          motherPhone: trim(formData.motherPhone),
+          // D. Data Wali
+          guardianName: trim(formData.guardianName),
+          guardianNik: trim(formData.guardianNik),
+          guardianBirthPlace: trim(formData.guardianBirthPlace),
+          guardianBirthDate: formData.guardianBirthDate || undefined,
+          guardianEducation: trim(formData.guardianEducation),
+          guardianJob: trim(formData.guardianJob),
+          guardianAddress: trim(formData.guardianAddress),
+          // E. Status Tempat Tinggal & Kontak
+          housingStatus: trim(formData.housingStatus),
+          livingWith: trim(formData.livingWith),
+          contactPhone: trim(formData.contactPhone),
+          // Berkas hasil scan (URL Cloudinary)
+          kkUrl,
+          aktaUrl,
+        }
+
+        const res = await fetch('/api/ppdb', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
         })
+
+        if (res.ok) {
+          toast.success('Pendaftaran berhasil dikirim!', {
+            description: 'Panitia akan menghubungi Anda via WhatsApp.',
+            duration: 8000,
+          })
+          finishSubmission()
+        } else {
+          const errData = await res.json().catch(() => ({}))
+          toast.error('Gagal mengirim pendaftaran', {
+            description: errData?.error || 'Silakan coba lagi atau hubungi panitia.',
+          })
+        }
       }
     } catch {
       toast.error('Gagal mengirim pendaftaran', {
@@ -379,6 +708,18 @@ export function PPDBRegistrationForm() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  /** Bersihkan form + scan setelah sukses. */
+  function finishSubmission() {
+    setSubmitted(true)
+    setFormData(EMPTY_FORM)
+    setKkScans([])
+    setAktaScans([])
+    setOcrDone({ kk: false, akta: false })
+    setStep(0)
+    setConfirmChecked(false)
+    setErrors({})
   }
 
   // ============ Success state ============
@@ -443,7 +784,7 @@ export function PPDBRegistrationForm() {
             Daftar Jadi Santri Baru
           </h3>
           <p className="mt-1 text-sm text-[#404944] font-body">
-            Isi data dengan benar. Berkas persyaratan diserahkan offline ke panitia.
+            Isi data dengan benar. Scan KK &amp; akta langsung dari ponsel — dibaca otomatis.
           </p>
         </div>
 
@@ -475,8 +816,28 @@ export function PPDBRegistrationForm() {
                 />
               )}
               {step === 2 && (
-                <Step3Konfirmasi
+                <Step3WaliDomisili
                   formData={formData}
+                  errors={errors}
+                  updateField={updateField}
+                />
+              )}
+              {step === 3 && (
+                <Step4ScanBerkas
+                  kkScans={kkScans}
+                  aktaScans={aktaScans}
+                  onAdd={addScans}
+                  onRemove={removeScan}
+                  onOcr={runOcr}
+                  ocrLoading={ocrLoading}
+                  ocrDone={ocrDone}
+                />
+              )}
+              {step === 4 && (
+                <Step5Konfirmasi
+                  formData={formData}
+                  kkCount={kkScans.length}
+                  aktaCount={aktaScans.length}
                   confirmChecked={confirmChecked}
                   setConfirmChecked={setConfirmChecked}
                 />
@@ -530,7 +891,7 @@ export function PPDBRegistrationForm() {
   )
 }
 
-// ============ Step 1 — Data Calon Santri (sections A + B) ============
+// ============ Step 1 — Data Calon Santri (identitas + asal sekolah) ============
 
 function Step1DataCalonSantri({
   formData,
@@ -546,8 +907,8 @@ function Step1DataCalonSantri({
       {/* A. Data Calon Santri */}
       <StepHeader
         icon={User}
-        title="A. Data Calon Santri"
-        subtitle="Data diri calon santri"
+        title="A. Identitas Santri"
+        subtitle="Data diri calon santri sesuai akta kelahiran"
       />
       <Field label="Nama Lengkap" required error={errors.name}>
         <Input
@@ -570,6 +931,18 @@ function Step1DataCalonSantri({
             aria-invalid={!!errors.nik}
           />
         </Field>
+        <Field label="NISN" hint="Opsional — 10 digit angka" error={errors.nisn}>
+          <Input
+            inputMode="numeric"
+            value={formData.nisn}
+            onChange={(e) => updateField('nisn', digitsOnly(e.target.value, 10))}
+            placeholder="Masukkan 10 digit NISN"
+            className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
+            aria-invalid={!!errors.nisn}
+          />
+        </Field>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Nomor KK" hint="Opsional — 16 digit angka" error={errors.nokk}>
           <Input
             inputMode="numeric"
@@ -579,6 +952,20 @@ function Step1DataCalonSantri({
             className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
             aria-invalid={!!errors.nokk}
           />
+        </Field>
+        <Field label="Jenis Kelamin" required error={errors.gender}>
+          <Select
+            value={formData.gender}
+            onValueChange={(v) => updateField('gender', v)}
+          >
+            <SelectTrigger className="w-full rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30">
+              <SelectValue placeholder="Pilih jenis kelamin" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="laki-laki">Laki-laki</SelectItem>
+              <SelectItem value="perempuan">Perempuan</SelectItem>
+            </SelectContent>
+          </Select>
         </Field>
       </div>
       <div className="grid sm:grid-cols-2 gap-4">
@@ -601,26 +988,41 @@ function Step1DataCalonSantri({
           />
         </Field>
       </div>
+      <Field label="Alamat" hint="Alamat tempat tinggal calon santri/keluarga">
+        <Textarea
+          value={formData.address}
+          onChange={(e) => updateField('address', e.target.value)}
+          placeholder="Jalan, RT/RW, desa/kelurahan, kecamatan, kabupaten"
+          rows={2}
+          className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30 resize-none"
+        />
+      </Field>
       <div className="grid sm:grid-cols-2 gap-4">
-        <Field label="Jenis Kelamin" required error={errors.gender}>
-          <Select
-            value={formData.gender}
-            onValueChange={(v) => updateField('gender', v)}
-          >
-            <SelectTrigger className="w-full rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30">
-              <SelectValue placeholder="Pilih jenis kelamin" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="laki-laki">Laki-laki</SelectItem>
-              <SelectItem value="perempuan">Perempuan</SelectItem>
-            </SelectContent>
-          </Select>
+        <Field label="Jumlah Saudara" hint="Opsional — tanpa pendaftar sendiri" error={errors.siblingsCount}>
+          <Input
+            inputMode="numeric"
+            value={formData.siblingsCount}
+            onChange={(e) => updateField('siblingsCount', digitsOnly(e.target.value, 2))}
+            placeholder="contoh: 2"
+            className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
+            aria-invalid={!!errors.siblingsCount}
+          />
+        </Field>
+        <Field label="Anak ke-" hint="Opsional — 1 berarti sulung" error={errors.childOrder}>
+          <Input
+            inputMode="numeric"
+            value={formData.childOrder}
+            onChange={(e) => updateField('childOrder', digitsOnly(e.target.value, 2))}
+            placeholder="contoh: 2"
+            className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
+            aria-invalid={!!errors.childOrder}
+          />
         </Field>
       </div>
 
       {/* B. Asal Sekolah */}
       <div className="space-y-4 pt-2">
-        <SubHeading icon={School} title="B. Asal Sekolah" hint="Opsional" />
+        <SubHeading icon={School} title="B. Pendidikan Saat Ini" hint="Opsional" />
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Nama Sekolah">
             <Input
@@ -653,7 +1055,7 @@ function Step1DataCalonSantri({
   )
 }
 
-// ============ Step 2 — Data Orang Tua (section C) ============
+// ============ Step 2 — Data Orang Tua ============
 
 function Step2DataOrangTua({
   formData,
@@ -668,8 +1070,8 @@ function Step2DataOrangTua({
     <div className="space-y-4">
       <StepHeader
         icon={Users}
-        title="C. Data Orang Tua"
-        subtitle="Data ayah & ibu — minimal satu nomor HP orang tua wajib diisi"
+        title="Data Ayah & Ibu"
+        subtitle="Status (hidup/meninggal), NIK, pendidikan, pekerjaan, dan kontak"
       />
       <ParentFieldsBlock
         prefix="father"
@@ -694,8 +1096,8 @@ function Step2DataOrangTua({
 /**
  * ParentFieldsBlock — the 9 requested fields for one parent ("Data Ayah"
  * or "Data Ibu"). All fields are optional except the cross-field rule that
- * at least one of the two No. HP fields must be filled (enforced in
- * validateStep via the `phoneGroup` error, surfaced on both phone inputs).
+ * at least one contact number must exist overall (No. HP/WA di langkah
+ * Wali & Domisili juga dihitung).
  */
 function ParentFieldsBlock({
   prefix,
@@ -813,7 +1215,7 @@ function ParentFieldsBlock({
         {/* 9. No. HP */}
         <Field
           label="No. HP"
-          hint="Minimal satu No. HP (ayah/ibu) wajib diisi"
+          hint="Atau isi No. HP/WA di langkah Wali & Domisili"
           error={phoneError}
         >
           <div className="relative">
@@ -835,14 +1237,233 @@ function ParentFieldsBlock({
   )
 }
 
-// ============ Step 3 — Konfirmasi & Kirim ============
+// ============ Step 3 — Wali & Domisili ============
 
-function Step3Konfirmasi({
+function Step3WaliDomisili({
   formData,
+  errors,
+  updateField,
+}: {
+  formData: PPDBFormData
+  errors: PPDBFormErrors
+  updateField: <K extends keyof PPDBFormData>(key: K, val: PPDBFormData[K]) => void
+}) {
+  return (
+    <div className="space-y-4">
+      <StepHeader
+        icon={UserCheck}
+        title="D. Data Wali"
+        subtitle="Pengasuh selain orang tua — kosongkan bila tinggal dengan orang tua"
+      />
+      <div className="rounded-xl border border-[#e4e2de] bg-[#fbf9f5]/60 p-4 sm:p-5 space-y-4">
+        <div className="grid sm:grid-cols-2 gap-4">
+          <Field label="Nama Wali">
+            <Input
+              value={formData.guardianName}
+              onChange={(e) => updateField('guardianName', e.target.value)}
+              placeholder="Nama lengkap wali"
+              className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
+            />
+          </Field>
+          <Field label="NIK Wali" hint="Opsional — 16 digit angka" error={errors.guardianNik}>
+            <Input
+              inputMode="numeric"
+              value={formData.guardianNik}
+              onChange={(e) => updateField('guardianNik', digitsOnly(e.target.value))}
+              placeholder="Masukkan 16 digit NIK wali"
+              className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
+              aria-invalid={!!errors.guardianNik}
+            />
+          </Field>
+          <Field label="Tempat Lahir Wali">
+            <Input
+              value={formData.guardianBirthPlace}
+              onChange={(e) => updateField('guardianBirthPlace', e.target.value)}
+              placeholder="Kota/kabupaten kelahiran wali"
+              className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
+            />
+          </Field>
+          <Field label="Tanggal Lahir Wali">
+            <Input
+              type="date"
+              value={formData.guardianBirthDate}
+              onChange={(e) => updateField('guardianBirthDate', e.target.value)}
+              className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
+            />
+          </Field>
+          <Field label="Pendidikan Wali">
+            <Select
+              value={formData.guardianEducation}
+              onValueChange={(v) => updateField('guardianEducation', v)}
+            >
+              <SelectTrigger className="w-full rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30">
+                <SelectValue placeholder="Pilih pendidikan" />
+              </SelectTrigger>
+              <SelectContent>
+                {EDUCATION_OPTIONS.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Pekerjaan Wali">
+            <Input
+              value={formData.guardianJob}
+              onChange={(e) => updateField('guardianJob', e.target.value)}
+              placeholder="Pekerjaan wali"
+              className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
+            />
+          </Field>
+        </div>
+        <Field label="Alamat Wali">
+          <Textarea
+            value={formData.guardianAddress}
+            onChange={(e) => updateField('guardianAddress', e.target.value)}
+            placeholder="Alamat lengkap wali"
+            rows={2}
+            className="rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30 resize-none"
+          />
+        </Field>
+      </div>
+
+      <StepHeader
+        icon={Home}
+        title="E. Status Tempat Tinggal"
+        subtitle="Kondisi domisili calon santri dan kontak utama keluarga"
+      />
+      <div className="rounded-xl border border-[#e4e2de] bg-[#fbf9f5]/60 p-4 sm:p-5 space-y-4">
+        <div className="grid sm:grid-cols-2 gap-4">
+          <Field label="Status Rumah">
+            <Select
+              value={formData.housingStatus}
+              onValueChange={(v) => updateField('housingStatus', v)}
+            >
+              <SelectTrigger className="w-full rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30">
+                <SelectValue placeholder="Pilih status rumah" />
+              </SelectTrigger>
+              <SelectContent>
+                {HOUSING_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Tinggal Bersama">
+            <Select
+              value={formData.livingWith}
+              onValueChange={(v) => updateField('livingWith', v)}
+            >
+              <SelectTrigger className="w-full rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30">
+                <SelectValue placeholder="Pilih tempat tinggal bersama" />
+              </SelectTrigger>
+              <SelectContent>
+                {LIVING_WITH_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        <Field
+          label="Nomor HP/WA"
+          required
+          hint="Nomor aktif — panitia menghubungi via WhatsApp"
+          error={errors.contactPhone}
+        >
+          <div className="relative">
+            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#404944]" />
+            <Input
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={formData.contactPhone}
+              onChange={(e) => updateField('contactPhone', e.target.value)}
+              placeholder="08xxxxxxxxxx"
+              className="pl-10 rounded-xl border-[#e4e2de] focus-visible:ring-[#cca72f]/30"
+              aria-invalid={!!errors.contactPhone}
+            />
+          </div>
+        </Field>
+      </div>
+    </div>
+  )
+}
+
+// ============ Step 4 — Scan Berkas (OCR → PDF) ============
+
+function Step4ScanBerkas({
+  kkScans,
+  aktaScans,
+  onAdd,
+  onRemove,
+  onOcr,
+  ocrLoading,
+  ocrDone,
+}: {
+  kkScans: PPDBScanImage[]
+  aktaScans: PPDBScanImage[]
+  onAdd: (kind: 'kk' | 'akta', files: File[]) => void
+  onRemove: (kind: 'kk' | 'akta', id: string) => void
+  onOcr: (kind: 'kk' | 'akta') => void
+  ocrLoading: { kk: boolean; akta: boolean }
+  ocrDone: { kk: boolean; akta: boolean }
+}) {
+  return (
+    <div className="space-y-4">
+      <StepHeader
+        icon={ScanText}
+        title="Scan Kartu Keluarga & Akta Kelahiran"
+        subtitle="Foto lewat kamera — teks dibaca otomatis untuk mengisi formulir, digabung menjadi PDF untuk panitia"
+      />
+      <div className="rounded-xl border border-[#cca72f]/30 bg-[#cca72f]/8 px-4 py-3 text-[0.8rem] text-[#003527] font-medium">
+        Foto dokumen di langkah ini tidak wajib, tapi sangat membantu panitia.
+        Setelah difoto, tekan <strong>&quot;Baca Otomatis (OCR)&quot;</strong> agar nomor KK,
+        alamat, dan data kelahiran terisi sendiri — tinggal diperiksa.
+      </div>
+      <PPDBScanUpload
+        kind="kk"
+        title="Kartu Keluarga (KK)"
+        description="Foto halaman pertama KK — jelas dan tidak terpotong"
+        images={kkScans}
+        onAdd={(files) => onAdd('kk', files)}
+        onRemove={(id) => onRemove('kk', id)}
+        onOcr={() => onOcr('kk')}
+        ocrLoading={ocrLoading.kk}
+        ocrDone={ocrDone.kk}
+      />
+      <PPDBScanUpload
+        kind="akta"
+        title="Akta Kelahiran"
+        description="Foto halaman akta atas nama calon santri"
+        images={aktaScans}
+        onAdd={(files) => onAdd('akta', files)}
+        onRemove={(id) => onRemove('akta', id)}
+        onOcr={() => onOcr('akta')}
+        ocrLoading={ocrLoading.akta}
+        ocrDone={ocrDone.akta}
+      />
+    </div>
+  )
+}
+
+// ============ Step 5 — Konfirmasi & Kirim ============
+
+function Step5Konfirmasi({
+  formData,
+  kkCount,
+  aktaCount,
   confirmChecked,
   setConfirmChecked,
 }: {
   formData: PPDBFormData
+  kkCount: number
+  aktaCount: number
   confirmChecked: boolean
   setConfirmChecked: (v: boolean) => void
 }) {
@@ -855,16 +1476,20 @@ function Step3Konfirmasi({
       />
 
       <div className="grid sm:grid-cols-2 gap-3">
-        <PreviewSection icon={User} title="Data Calon Santri">
+        <PreviewSection icon={User} title="Identitas Santri">
           <PreviewRow label="Nama" value={formData.name || '-'} />
           <PreviewRow label="NIK" value={formData.nik || '-'} />
+          <PreviewRow label="NISN" value={formData.nisn || '-'} />
           <PreviewRow label="Nomor KK" value={formData.nokk || '-'} />
           <PreviewRow label="Jenis Kelamin" value={formatGender(formData.gender) || '-'} />
           <PreviewRow icon={MapPin} label="Tempat Lahir" value={formData.birthPlace || '-'} />
           <PreviewRow icon={Calendar} label="Tanggal Lahir" value={formatDate(formData.birthDate) || '-'} />
+          <PreviewRow icon={Home} label="Alamat" value={formData.address || '-'} multiline />
+          <PreviewRow label="Jumlah Saudara" value={formData.siblingsCount || '-'} />
+          <PreviewRow label="Anak ke-" value={formData.childOrder || '-'} />
         </PreviewSection>
 
-        <PreviewSection icon={School} title="Asal Sekolah">
+        <PreviewSection icon={School} title="Pendidikan Saat Ini">
           <PreviewRow label="Nama Sekolah" value={formData.previousSchool || '-'} />
           <PreviewRow label="Kelas" value={formData.schoolClass || '-'} />
           <PreviewRow icon={MapPin} label="Alamat Sekolah" value={formData.schoolAddress || '-'} multiline />
@@ -892,6 +1517,31 @@ function Step3Konfirmasi({
           <PreviewRow label="Pekerjaan" value={formData.motherJob || '-'} />
           <PreviewRow icon={Home} label="Alamat" value={formData.motherAddress || '-'} multiline />
           <PreviewRow icon={Phone} label="No. HP" value={formData.motherPhone || '-'} />
+        </PreviewSection>
+
+        <PreviewSection icon={UserCheck} title="Data Wali">
+          <PreviewRow label="Nama" value={formData.guardianName || '-'} />
+          <PreviewRow label="NIK" value={formData.guardianNik || '-'} />
+          <PreviewRow icon={MapPin} label="Tempat Lahir" value={formData.guardianBirthPlace || '-'} />
+          <PreviewRow icon={Calendar} label="Tanggal Lahir" value={formatDate(formData.guardianBirthDate) || '-'} />
+          <PreviewRow label="Pendidikan" value={formData.guardianEducation || '-'} />
+          <PreviewRow label="Pekerjaan" value={formData.guardianJob || '-'} />
+          <PreviewRow icon={Home} label="Alamat" value={formData.guardianAddress || '-'} multiline />
+        </PreviewSection>
+
+        <PreviewSection icon={Home} title="Tempat Tinggal & Kontak">
+          <PreviewRow label="Status Rumah" value={HOUSING_OPTIONS.find((o) => o.value === formData.housingStatus)?.label ?? formData.housingStatus ?? '-'} />
+          <PreviewRow label="Tinggal Bersama" value={LIVING_WITH_OPTIONS.find((o) => o.value === formData.livingWith)?.label ?? formData.livingWith ?? '-'} />
+          <PreviewRow icon={Phone} label="Nomor HP/WA" value={formData.contactPhone || '-'} />
+          <div className="pt-1">
+            <div className="flex flex-wrap gap-1.5">
+              <ScanSummaryChip label="Scan KK" count={kkCount} />
+              <ScanSummaryChip label="Scan Akta" count={aktaCount} />
+            </div>
+            <p className="mt-1 text-[0.7rem] text-[#404944]/70">
+              Scan digabung menjadi PDF otomatis saat dikirim.
+            </p>
+          </div>
         </PreviewSection>
       </div>
 

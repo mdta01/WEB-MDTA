@@ -70,11 +70,37 @@ export async function POST(request: NextRequest) {
       motherPhone: body.motherPhone || null,
       // Legacy (backward compat — map father phone/name to parent fields)
       parentName: body.fatherName || body.motherName || null,
-      parentPhone: body.fatherPhone || body.motherPhone || null,
-      address: body.fatherAddress || body.motherAddress || null,
+      parentPhone: body.contactPhone || body.fatherPhone || body.motherPhone || null,
+      address: body.address || body.fatherAddress || body.motherAddress || null,
     }
 
-    // Try to create with new fields (kkUrl, aktaUrl, fotoUrl)
+    /** Kolom perluasan borang (26 Des 2026) — boleh belum ada di DB. */
+    const expandedData = {
+      nisn: typeof body.nisn === 'string' && body.nisn ? body.nisn : null,
+      siblingsCount:
+        Number.isFinite(Number(body.siblingsCount)) && body.siblingsCount !== null && body.siblingsCount !== ''
+          ? Math.max(0, Math.floor(Number(body.siblingsCount)))
+          : null,
+      childOrder:
+        Number.isFinite(Number(body.childOrder)) && body.childOrder !== null && body.childOrder !== ''
+          ? Math.max(1, Math.floor(Number(body.childOrder)))
+          : null,
+      guardianName: body.guardianName || null,
+      guardianNik: body.guardianNik || null,
+      guardianBirthPlace: body.guardianBirthPlace || null,
+      guardianBirthDate: parseDate(body.guardianBirthDate),
+      guardianEducation: body.guardianEducation || null,
+      guardianJob: body.guardianJob || null,
+      guardianAddress: body.guardianAddress || null,
+      housingStatus: body.housingStatus || null,
+      livingWith: body.livingWith || null,
+      contactPhone: body.contactPhone || null,
+    }
+
+    // Try to create with new fields (kkUrl, aktaUrl, fotoUrl + perluasan
+    // borang). Bila kolom belum ada di DB, ulangi tanpa kolom baru
+    // (graceful degradation — kiriman tidak pernah gagal karena kolom;
+    // admin tinggal menjalankan scripts/ppdb-neon-perluasan.sql).
     // If the DB doesn't have these columns yet, catch the error and retry
     // without them (graceful degradation).
     let registration
@@ -82,7 +108,8 @@ export async function POST(request: NextRequest) {
       registration = await db.pPDBRegistration.create({
         data: {
           ...baseData,
-          // Berkas persyaratan (URL Cloudinary) — new fields
+          ...expandedData,
+          // Berkas persyaratan (URL Cloudinary / PDF hasil scan)
           kkUrl: typeof body.kkUrl === 'string' && body.kkUrl ? body.kkUrl : null,
           aktaUrl: typeof body.aktaUrl === 'string' && body.aktaUrl ? body.aktaUrl : null,
           fotoUrl: typeof body.fotoUrl === 'string' && body.fotoUrl ? body.fotoUrl : null,
@@ -91,11 +118,20 @@ export async function POST(request: NextRequest) {
     } catch (innerError) {
       // If error is about missing column, retry without the new fields
       const errMsg = innerError instanceof Error ? innerError.message : String(innerError)
-      if (errMsg.includes('kkUrl') || errMsg.includes('aktaUrl') || errMsg.includes('fotoUrl') || errMsg.includes('column') || errMsg.includes('does not exist')) {
-        // Columns don't exist yet — create without berkas URLs
-        console.warn('PPDB: kkUrl/aktaUrl/fotoUrl columns missing in DB. Creating without berkas URLs. Admin should run /api/admin/migrate-ppdb to add columns.')
+      if (
+        errMsg.includes('column') ||
+        errMsg.includes('does not exist') ||
+        /nisn|siblingsCount|childOrder|guardian|housingStatus|livingWith|contactPhone|kkUrl|aktaUrl|fotoUrl/.test(errMsg)
+      ) {
+        // Kolom belum ada — buat tanpa kolom perluasan (kiriman tetap sah).
+        console.warn('PPDB: kolom perluasan belum ada di DB. Membuat tanpa kolom baru. Jalankan scripts/ppdb-neon-perluasan.sql.')
         registration = await db.pPDBRegistration.create({
-          data: baseData,
+          data: {
+            ...baseData,
+            kkUrl: typeof body.kkUrl === 'string' && body.kkUrl ? body.kkUrl : null,
+            aktaUrl: typeof body.aktaUrl === 'string' && body.aktaUrl ? body.aktaUrl : null,
+            fotoUrl: typeof body.fotoUrl === 'string' && body.fotoUrl ? body.fotoUrl : null,
+          },
         })
       } else {
         // Different error — rethrow

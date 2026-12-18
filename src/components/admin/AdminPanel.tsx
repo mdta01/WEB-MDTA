@@ -1326,9 +1326,15 @@ function PPDBManager() {
                   <DetailField label="NIK" value={(detailReg.nik as string) || '-'} />
                   <DetailField label="Nomor KK" value={(detailReg.nokk as string) || '-'} />
                   <DetailField label="Jenis Kelamin" value={(detailReg.gender as string) || '-'} />
+                  <DetailField label="NISN" value={(detailReg.nisn as string) || '-'} />
                   <DetailField label="Tempat Lahir" value={detailReg.birthPlace as string} />
                   <DetailField label="Tanggal Lahir" value={detailReg.birthDate ? new Date(detailReg.birthDate as string).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'} />
+                  <DetailField label="Jumlah Saudara" value={detailReg.siblingsCount != null ? String(detailReg.siblingsCount) : '-'} />
+                  <DetailField label="Anak ke-" value={detailReg.childOrder != null ? String(detailReg.childOrder) : '-'} />
                 </div>
+                {(detailReg.address as string) && (
+                  <DetailField label="Alamat" value={detailReg.address as string} full />
+                )}
               </div>
 
               {/* B. Asal Sekolah */}
@@ -1378,6 +1384,71 @@ function PPDBManager() {
                   <DetailField label="Alamat" value={detailReg.motherAddress as string} full />
                 )}
               </div>
+
+              {/* D2. Data Wali — tampil bila ada isian */}
+              {Boolean(
+                detailReg.guardianName || detailReg.guardianNik || detailReg.guardianBirthPlace ||
+                  detailReg.guardianBirthDate || detailReg.guardianEducation || detailReg.guardianJob ||
+                  detailReg.guardianAddress
+              ) && (
+                <div>
+                  <p className="text-xs font-bold text-[#003527] bg-[#003527]/5 px-2 py-1 rounded mb-2">Data Wali</p>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <DetailField label="Nama" value={(detailReg.guardianName as string) || '-'} />
+                    <DetailField label="NIK" value={(detailReg.guardianNik as string) || '-'} />
+                    <DetailField label="Tempat Lahir" value={(detailReg.guardianBirthPlace as string) || '-'} />
+                    <DetailField label="Tanggal Lahir" value={detailReg.guardianBirthDate ? new Date(detailReg.guardianBirthDate as string).toLocaleDateString('id-ID') : '-'} />
+                    <DetailField label="Pendidikan" value={(detailReg.guardianEducation as string) || '-'} />
+                    <DetailField label="Pekerjaan" value={(detailReg.guardianJob as string) || '-'} />
+                  </div>
+                  {(detailReg.guardianAddress as string) && (
+                    <DetailField label="Alamat" value={detailReg.guardianAddress as string} full />
+                  )}
+                </div>
+              )}
+
+              {/* E. Status Tempat Tinggal & Kontak — tampil bila ada isian */}
+              {Boolean(detailReg.housingStatus || detailReg.livingWith || detailReg.contactPhone) && (
+                <div>
+                  <p className="text-xs font-bold text-[#003527] bg-[#003527]/5 px-2 py-1 rounded mb-2">Tempat Tinggal &amp; Kontak</p>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <DetailField label="Status Rumah" value={(detailReg.housingStatus as string) || '-'} />
+                    <DetailField label="Tinggal Bersama" value={(detailReg.livingWith as string) || '-'} />
+                    <DetailField
+                      label="No. HP/WA"
+                      value={(detailReg.contactPhone as string) || '-'}
+                      link={detailReg.contactPhone ? `https://wa.me/62${String(detailReg.contactPhone).replace(/^0+/, '')}` : undefined}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Berkas scan (PDF hasil formulir) */}
+              {Boolean(detailReg.kkUrl || detailReg.aktaUrl || detailReg.fotoUrl) && (
+                <div>
+                  <p className="text-xs font-bold text-[#003527] bg-[#003527]/5 px-2 py-1 rounded mb-2">Berkas Scan</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(detailReg.kkUrl as string) && (
+                      <a href={detailReg.kkUrl as string} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#003527]/20 text-xs font-semibold text-[#003527] hover:bg-[#003527]/5">
+                        Kartu Keluarga (PDF)
+                      </a>
+                    )}
+                    {(detailReg.aktaUrl as string) && (
+                      <a href={detailReg.aktaUrl as string} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#003527]/20 text-xs font-semibold text-[#003527] hover:bg-[#003527]/5">
+                        Akta Kelahiran (PDF)
+                      </a>
+                    )}
+                    {(detailReg.fotoUrl as string) && (
+                      <a href={detailReg.fotoUrl as string} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#003527]/20 text-xs font-semibold text-[#003527] hover:bg-[#003527]/5">
+                        Foto Santri
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <DetailField label="Tanggal Daftar" value={detailReg.createdAt ? new Date(detailReg.createdAt as string).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'} />

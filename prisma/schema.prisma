@@ -176,10 +176,14 @@ model PPDBRegistration {
   // A. Data Calon Santri
   name              String   @db.VarChar(100)
   nik               String?  @db.VarChar(20)
+  nisn              String?  @db.VarChar(15)
   nokk              String?  @db.VarChar(20)
   birthPlace        String   @db.VarChar(100)
   birthDate         DateTime
   gender            String?  @db.VarChar(15)
+  address           String?  @db.Text
+  siblingsCount     Int?
+  childOrder        Int?
   // B. Asal Sekolah
   previousSchool    String?  @db.VarChar(255)
   schoolClass       String?  @db.VarChar(20)
@@ -204,14 +208,25 @@ model PPDBRegistration {
   motherJob         String?  @db.VarChar(100)
   motherAddress     String?  @db.Text
   motherPhone       String?  @db.VarChar(20)
-  // Berkas persyaratan (URL Cloudinary)
+  // D. Data Wali (pengasuh selain orang tua — opsional)
+  guardianName        String?  @db.VarChar(100)
+  guardianNik         String?  @db.VarChar(20)
+  guardianBirthPlace  String?  @db.VarChar(100)
+  guardianBirthDate   DateTime?
+  guardianEducation   String?  @db.VarChar(50)
+  guardianJob         String?  @db.VarChar(100)
+  guardianAddress     String?  @db.Text
+  // E. Status Tempat Tinggal & Kontak
+  housingStatus     String?  @db.VarChar(20)
+  livingWith        String?  @db.VarChar(20)
+  contactPhone      String?  @db.VarChar(20)
+  // Berkas persyaratan (URL Cloudinary / PDF hasil scan)
   kkUrl             String?  @db.VarChar(500)
   aktaUrl           String?  @db.VarChar(500)
   fotoUrl           String?  @db.VarChar(500)
   // Legacy fields (backward compat)
   parentName        String?  @db.VarChar(100)
   parentPhone       String?  @db.VarChar(20)
-  address           String?  @db.Text
   // Status
   status            String   @default("pending") @db.VarChar(20)
   createdAt         DateTime @default(now())

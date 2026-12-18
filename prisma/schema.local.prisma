@@ -175,10 +175,14 @@ model PPDBRegistration {
   // A. Data Calon Santri
   name              String  
   nik               String? 
+  nisn              String? 
   nokk              String? 
   birthPlace        String  
   birthDate         DateTime
   gender            String? 
+  address           String? 
+  siblingsCount     Int?
+  childOrder        Int?
   // B. Asal Sekolah
   previousSchool    String? 
   schoolClass       String? 
@@ -203,14 +207,25 @@ model PPDBRegistration {
   motherJob         String? 
   motherAddress     String? 
   motherPhone       String? 
-  // Berkas persyaratan (URL Cloudinary)
+  // D. Data Wali (pengasuh selain orang tua — opsional)
+  guardianName        String? 
+  guardianNik         String? 
+  guardianBirthPlace  String? 
+  guardianBirthDate   DateTime?
+  guardianEducation   String? 
+  guardianJob         String? 
+  guardianAddress     String? 
+  // E. Status Tempat Tinggal & Kontak
+  housingStatus     String? 
+  livingWith        String? 
+  contactPhone      String? 
+  // Berkas persyaratan (URL Cloudinary / PDF hasil scan)
   kkUrl             String? 
   aktaUrl           String? 
   fotoUrl           String? 
   // Legacy fields (backward compat)
   parentName        String? 
   parentPhone       String? 
-  address           String? 
   // Status
   status            String   @default("pending")
   createdAt         DateTime @default(now())
