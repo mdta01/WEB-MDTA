@@ -491,6 +491,34 @@ const entityConfigs: Record<string, EntityConfig> = {
 
 // --- Special Components ---
 
+// Nilai enum formulir PPDB -> label yang enak dibaca panitia.
+const PPDB_GENDER_LABEL: Record<string, string> = {
+  'laki-laki': 'Laki-laki',
+  'perempuan': 'Perempuan',
+}
+const PPDB_PARENT_STATUS_LABEL: Record<string, string> = {
+  hidup: 'Hidup',
+  meninggal: 'Meninggal',
+}
+const PPDB_HOUSING_LABEL: Record<string, string> = {
+  nenek: 'Rumah Nenek',
+  orang_tua: 'Rumah Orang Tua',
+  saudara: 'Rumah Saudara',
+  dinas: 'Rumah Dinas',
+  sewa: 'Sewa/Kontrak',
+}
+const PPDB_LIVING_LABEL: Record<string, string> = {
+  orang_tua: 'Orang Tua',
+  wali: 'Wali',
+  saudara: 'Saudara',
+  panti: 'Panti',
+  pesantren: 'Pesantren',
+}
+function ppdbEnum(value: unknown, map: Record<string, string>): string {
+  const raw = String(value ?? '').trim()
+  return raw ? map[raw] ?? raw : '-'
+}
+
 function PPDBManager() {
   const queryClient = useQueryClient()
   const [selectedReg, setSelectedReg] = useState<Record<string, unknown> | null>(null)
@@ -688,28 +716,42 @@ function PPDBManager() {
     // schema (NIK / KK / ayah & ibu status / etc.). Order matches the detail
     // dialog for consistency.
     const headers = [
-      'Nama', 'NIK', 'Nomor KK', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir',
+      'Nama', 'NIK', 'Nomor KK', 'NISN', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir',
+      'Alamat', 'Jumlah Saudara', 'Anak Ke-',
       'Nama Sekolah', 'Kelas', 'Alamat Sekolah',
-      'Nama Ayah', 'Status Ayah', 'No. HP Ayah',
-      'Nama Ibu', 'Status Ibu', 'No. HP Ibu',
+      'Nama Ayah', 'Status Ayah', 'NIK Ayah', 'No. HP Ayah',
+      'Nama Ibu', 'Status Ibu', 'NIK Ibu', 'No. HP Ibu',
+      'Nama Wali', 'NIK Wali',
+      'Status Rumah', 'Tinggal Bersama', 'No. HP/WA',
       'Status', 'Tanggal Daftar',
     ]
     const rows = filteredItems.map(reg => [
       (reg.name as string) || '-',
       (reg.nik as string) || '-',
       (reg.nokk as string) || '-',
-      (reg.gender as string) || '-',
+      (reg.nisn as string) || '-',
+      ppdbEnum(reg.gender, PPDB_GENDER_LABEL),
       (reg.birthPlace as string) || '-',
       reg.birthDate ? new Date(reg.birthDate as string).toLocaleDateString('id-ID') : '-',
+      (reg.address as string) || '-',
+      reg.siblingsCount != null ? String(reg.siblingsCount) : '-',
+      reg.childOrder != null ? String(reg.childOrder) : '-',
       (reg.previousSchool as string) || '-',
       (reg.schoolClass as string) || '-',
       (reg.schoolAddress as string) || '-',
       (reg.fatherName as string) || '-',
-      (reg.fatherStatus as string) || '-',
+      ppdbEnum(reg.fatherStatus, PPDB_PARENT_STATUS_LABEL),
+      (reg.fatherNik as string) || '-',
       (reg.fatherPhone as string) || '-',
       (reg.motherName as string) || '-',
-      (reg.motherStatus as string) || '-',
+      ppdbEnum(reg.motherStatus, PPDB_PARENT_STATUS_LABEL),
+      (reg.motherNik as string) || '-',
       (reg.motherPhone as string) || '-',
+      (reg.guardianName as string) || '-',
+      (reg.guardianNik as string) || '-',
+      ppdbEnum(reg.housingStatus, PPDB_HOUSING_LABEL),
+      ppdbEnum(reg.livingWith, PPDB_LIVING_LABEL),
+      (reg.contactPhone as string) || '-',
       reg.status === 'accepted' ? 'Diterima' : reg.status === 'rejected' ? 'Ditolak' : 'Menunggu',
       reg.createdAt ? new Date(reg.createdAt as string).toLocaleDateString('id-ID') : '-',
     ])
@@ -903,7 +945,7 @@ function PPDBManager() {
                       <TableRow key={reg.id as string} className="hover:bg-[#f5f3ef]/50">
                         <TableCell className="text-[#404944]/80 text-xs">{idx + 1}</TableCell>
                         <TableCell className="font-medium">{reg.name as string}</TableCell>
-                        <TableCell className="text-sm">{(reg.gender as string) || '-'}</TableCell>
+                        <TableCell className="text-sm">{ppdbEnum(reg.gender, PPDB_GENDER_LABEL)}</TableCell>
                         <TableCell className="text-sm">{(reg.fatherName as string) || '-'}</TableCell>
                         <TableCell className="text-sm">{(reg.motherName as string) || '-'}</TableCell>
                         <TableCell>
@@ -1325,7 +1367,7 @@ function PPDBManager() {
                   <DetailField label="Nama" value={detailReg.name as string} />
                   <DetailField label="NIK" value={(detailReg.nik as string) || '-'} />
                   <DetailField label="Nomor KK" value={(detailReg.nokk as string) || '-'} />
-                  <DetailField label="Jenis Kelamin" value={(detailReg.gender as string) || '-'} />
+                  <DetailField label="Jenis Kelamin" value={ppdbEnum(detailReg.gender, PPDB_GENDER_LABEL)} />
                   <DetailField label="NISN" value={(detailReg.nisn as string) || '-'} />
                   <DetailField label="Tempat Lahir" value={detailReg.birthPlace as string} />
                   <DetailField label="Tanggal Lahir" value={detailReg.birthDate ? new Date(detailReg.birthDate as string).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'} />
@@ -1354,7 +1396,7 @@ function PPDBManager() {
                 <p className="text-xs font-bold text-[#003527] bg-[#003527]/5 px-2 py-1 rounded mb-2">C. Data Ayah</p>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <DetailField label="Nama" value={(detailReg.fatherName as string) || '-'} />
-                  <DetailField label="Status" value={(detailReg.fatherStatus as string) || '-'} />
+                  <DetailField label="Status" value={ppdbEnum(detailReg.fatherStatus, PPDB_PARENT_STATUS_LABEL)} />
                   <DetailField label="NIK" value={(detailReg.fatherNik as string) || '-'} />
                   <DetailField label="Tempat Lahir" value={(detailReg.fatherBirthPlace as string) || '-'} />
                   <DetailField label="Tanggal Lahir" value={detailReg.fatherBirthDate ? new Date(detailReg.fatherBirthDate as string).toLocaleDateString('id-ID') : '-'} />
@@ -1372,7 +1414,7 @@ function PPDBManager() {
                 <p className="text-xs font-bold text-[#003527] bg-[#003527]/5 px-2 py-1 rounded mb-2">D. Data Ibu</p>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <DetailField label="Nama" value={(detailReg.motherName as string) || '-'} />
-                  <DetailField label="Status" value={(detailReg.motherStatus as string) || '-'} />
+                  <DetailField label="Status" value={ppdbEnum(detailReg.motherStatus, PPDB_PARENT_STATUS_LABEL)} />
                   <DetailField label="NIK" value={(detailReg.motherNik as string) || '-'} />
                   <DetailField label="Tempat Lahir" value={(detailReg.motherBirthPlace as string) || '-'} />
                   <DetailField label="Tanggal Lahir" value={detailReg.motherBirthDate ? new Date(detailReg.motherBirthDate as string).toLocaleDateString('id-ID') : '-'} />
@@ -1412,8 +1454,8 @@ function PPDBManager() {
                 <div>
                   <p className="text-xs font-bold text-[#003527] bg-[#003527]/5 px-2 py-1 rounded mb-2">Tempat Tinggal &amp; Kontak</p>
                   <div className="grid grid-cols-2 gap-2 text-sm">
-                    <DetailField label="Status Rumah" value={(detailReg.housingStatus as string) || '-'} />
-                    <DetailField label="Tinggal Bersama" value={(detailReg.livingWith as string) || '-'} />
+                    <DetailField label="Status Rumah" value={ppdbEnum(detailReg.housingStatus, PPDB_HOUSING_LABEL)} />
+                    <DetailField label="Tinggal Bersama" value={ppdbEnum(detailReg.livingWith, PPDB_LIVING_LABEL)} />
                     <DetailField
                       label="No. HP/WA"
                       value={(detailReg.contactPhone as string) || '-'}
