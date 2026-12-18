@@ -134,6 +134,8 @@ export function PPDBRegistrationForm() {
   const [errors, setErrors] = useState<PPDBFormErrors>({})
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  /** Nomor pendaftaran dari SIMADIN (ditampilkan di layar sukses bila ada). */
+  const [submittedRegistrationNumber, setSubmittedRegistrationNumber] = useState<string | null>(null)
   const [confirmChecked, setConfirmChecked] = useState(false)
 
   // Single-source-of-truth field updater
@@ -251,6 +253,14 @@ export function PPDBRegistrationForm() {
   }
 
   // ============ Form submission ============
+  /**
+   * Satu pintu PPDB: bila NEXT_PUBLIC_PPDB_API_URL di-set, pendaftaran
+   * dikirim langsung ke server SIMADIN (data masuk ke D1 + dikelola di
+   * panel admin SIMADIN). Kosong = perilaku lama (API madinmu). Dokumen
+   * persyaratan tetap diserahkan offline ke panitia.
+   */
+  const SIMADIN_API_URL = (process.env.NEXT_PUBLIC_PPDB_API_URL ?? '').replace(/\/$/, '')
+
   const handleSubmit = async () => {
     // Final validation — run all steps
     for (let i = 0; i < 2; i++) {
@@ -301,16 +311,55 @@ export function PPDBRegistrationForm() {
         motherPhone: formData.motherPhone.trim() || null,
       }
 
-      const res = await fetch('/api/ppdb', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
+      const res = SIMADIN_API_URL
+        ? await fetch(`${SIMADIN_API_URL}/api/ppdb/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              // Pemetaan nama kolom formulir → tipe domain SIMADIN.
+              fullName: formData.name.trim(),
+              nik: formData.nik.trim() || null,
+              familyCardNumber: formData.nokk.trim() || null,
+              gender: formData.gender,
+              birthPlace: formData.birthPlace.trim(),
+              birthDate: formData.birthDate,
+              previousSchool: formData.previousSchool.trim() || null,
+              previousSchoolClass: formData.schoolClass.trim() || null,
+              previousSchoolAddress: formData.schoolAddress.trim() || null,
+              fatherName: formData.fatherName.trim() || null,
+              fatherStatus: formData.fatherStatus || null,
+              fatherNik: formData.fatherNik.trim() || null,
+              fatherBirthPlace: formData.fatherBirthPlace.trim() || null,
+              fatherBirthDate: formData.fatherBirthDate || undefined,
+              fatherEducation: formData.fatherEducation || null,
+              fatherJob: formData.fatherJob.trim() || null,
+              fatherAddress: formData.fatherAddress.trim() || null,
+              fatherPhone: formData.fatherPhone.trim() || null,
+              motherName: formData.motherName.trim() || null,
+              motherStatus: formData.motherStatus || null,
+              motherNik: formData.motherNik.trim() || null,
+              motherBirthPlace: formData.motherBirthPlace.trim() || null,
+              motherBirthDate: formData.motherBirthDate || undefined,
+              motherEducation: formData.motherEducation || null,
+              motherJob: formData.motherJob.trim() || null,
+              motherAddress: formData.motherAddress.trim() || null,
+              motherPhone: formData.motherPhone.trim() || null,
+            }),
+          })
+        : await fetch('/api/ppdb', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
 
       if (res.ok) {
+        const okData = await res.json().catch(() => ({}))
+        setSubmittedRegistrationNumber(okData?.data?.registrationNumber ?? null)
         toast.success('Pendaftaran berhasil dikirim!', {
-          description: 'Panitia akan menghubungi Anda via WhatsApp.',
-          duration: 6000,
+          description: okData?.data?.registrationNumber
+            ? `Nomor pendaftaran Anda: ${okData.data.registrationNumber}. Panitia akan menghubungi Anda via WhatsApp.`
+            : 'Panitia akan menghubungi Anda via WhatsApp.',
+          duration: 8000,
         })
         setSubmitted(true)
         setFormData(EMPTY_FORM)
@@ -350,6 +399,11 @@ export function PPDBRegistrationForm() {
           <h4 className="mt-5 text-2xl font-bold text-[#003527] font-display">
             Pendaftaran Berhasil Dikirim
           </h4>
+          {submittedRegistrationNumber && (
+            <p className="mt-3 inline-block px-5 py-2.5 rounded-xl bg-[#003527] text-[#ffe088] font-mono text-lg font-bold tracking-wider">
+              {submittedRegistrationNumber}
+            </p>
+          )}
           <p className="mt-2 text-[#404944] font-body max-w-md mx-auto">
             Terima kasih. Data pendaftaran Anda telah kami terima. Tim panitia PPDB
             akan menghubungi Anda melalui nomor WhatsApp yang tercantum dalam 1×24 jam.

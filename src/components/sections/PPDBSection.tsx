@@ -57,10 +57,28 @@ export default function PPDBSection() {
   const payments = Array.isArray(paymentsData) ? paymentsData : (paymentsData?.payments || [])
 
 
-  // Fetch PPDB schedules (jadwal pendaftaran) — sync realtime via API
+  // Fetch PPDB schedules (jadwal pendaftaran) — sync realtime via API.
+  // Satu pintu: bila NEXT_PUBLIC_PPDB_API_URL di-set, jadwal dibaca dari
+  // server SIMADIN (dikelola di panel admin SIMADIN); bila gagal, kembali
+  // ke API lokal supaya halaman tetap tampil.
+  const simadinApiUrl = (process.env.NEXT_PUBLIC_PPDB_API_URL ?? '').replace(/\/$/, '')
   const { data: ppdbSchedulesData, isLoading: ppdbSchedulesLoading } = useQuery({
-    queryKey: ['ppdb-schedules'],
-    queryFn: () => fetch('/api/ppdb/schedules').then(r => r.json()),
+    queryKey: ['ppdb-schedules', simadinApiUrl],
+    queryFn: async () => {
+      if (simadinApiUrl) {
+        try {
+          const res = await fetch(`${simadinApiUrl}/api/ppdb/schedules`)
+          if (res.ok) {
+            const body = await res.json()
+            const rows = body?.data
+            if (Array.isArray(rows)) return rows
+          }
+        } catch {
+          // jatuh ke API lokal di bawah
+        }
+      }
+      return fetch('/api/ppdb/schedules').then(r => r.json())
+    },
   })
   const ppdbSchedules = Array.isArray(ppdbSchedulesData) ? ppdbSchedulesData : (ppdbSchedulesData?.schedules || [])
 
@@ -236,7 +254,7 @@ export default function PPDBSection() {
                   </div>
                 ) : ppdbSchedules.length > 0 ? (
                   <div className="space-y-3">
-                    {ppdbSchedules.map((s: { id: string; title: string; startDate: string; endDate?: string | null; location?: string | null; description?: string | null; order?: number }, idx: number) => {
+                    {ppdbSchedules.map((s: { id: string; title: string; startDate: string; endDate?: string | null; location?: string | null; description?: string | null; order?: number; sortOrder?: number }, idx: number) => {
                       const colors = [
                         'border-[#003527] bg-[#003527]/5',
                         'border-[#cca72f] bg-[#cca72f]/5',
@@ -249,7 +267,7 @@ export default function PPDBSection() {
                         <div key={s.id} className={`${colors[idx % 4]} border-l-4 rounded-r-lg p-4`}>
                           <div className="flex items-start gap-3">
                             <div className="flex-shrink-0 w-8 h-8 rounded-full bg-white flex items-center justify-center text-xs font-bold text-[#003527] border border-[#e4e2de]">
-                              {typeof s.order === 'number' ? s.order : idx + 1}
+                              {typeof s.order === 'number' ? s.order : typeof s.sortOrder === 'number' ? s.sortOrder + 1 : idx + 1}
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="font-semibold text-sm text-[#003527] font-body">{s.title}</p>
