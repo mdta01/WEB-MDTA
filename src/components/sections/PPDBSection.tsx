@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { simadinApiUrl } from '@/lib/ppdb-api'
 import { motion } from 'framer-motion'
 import {
   GraduationCap, ClipboardList, CreditCard, Calendar, Phone,
@@ -61,13 +62,15 @@ export default function PPDBSection() {
   // Satu pintu: bila NEXT_PUBLIC_PPDB_API_URL di-set, jadwal dibaca dari
   // server SIMADIN (dikelola di panel admin SIMADIN); bila gagal, kembali
   // ke API lokal supaya halaman tetap tampil.
-  const simadinApiUrl = (process.env.NEXT_PUBLIC_PPDB_API_URL ?? '').replace(/\/$/, '')
+  // Satu pintu: alamat API SIMADIN ditentukan helper `ppdb-api` (env build
+  // menang; tanpa env, domain produksi otomatis menunjuk API produksi).
+  const simadinApiUrlResolved = simadinApiUrl()
   const { data: ppdbSchedulesData, isLoading: ppdbSchedulesLoading } = useQuery({
-    queryKey: ['ppdb-schedules', simadinApiUrl],
+    queryKey: ['ppdb-schedules', simadinApiUrlResolved],
     queryFn: async () => {
-      if (simadinApiUrl) {
+      if (simadinApiUrlResolved) {
         try {
-          const res = await fetch(`${simadinApiUrl}/api/ppdb/schedules`)
+          const res = await fetch(`${simadinApiUrlResolved}/api/ppdb/schedules`)
           if (res.ok) {
             const body = await res.json()
             const rows = body?.data

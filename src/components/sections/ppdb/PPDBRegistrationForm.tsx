@@ -17,6 +17,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { toast } from 'sonner'
+import { simadinApiUrl } from '@/lib/ppdb-api'
 import {
   STEPS, ProgressIndicator, StepHeader, Field, SubHeading,
   PreviewSection, PreviewRow,
@@ -536,12 +537,12 @@ export function PPDBRegistrationForm() {
 
   // ============ Form submission ============
   /**
-   * Satu pintu PPDB: bila NEXT_PUBLIC_PPDB_API_URL di-set, pendaftaran
-   * (data + PDF hasil scan) dikirim multipart langsung ke server SIMADIN.
+   * Satu pintu PPDB: alamat API SIMADIN dari helper `ppdb-api` (env build
+   * menang; tanpa env, domain produksi otomatis menunjuk API produksi).
    * Kosong = perilaku lama: PDF diunggah ke Cloudinary lalu URL-nya
    * disimpan lewat API madinmu.
    */
-  const SIMADIN_API_URL = (process.env.NEXT_PUBLIC_PPDB_API_URL ?? '').replace(/\/$/, '')
+  const SIMADIN_API_URL = simadinApiUrl()
 
   const handleSubmit = async () => {
     // Final validation — run all data steps

@@ -44,7 +44,18 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "no-useless-escape": "off",
   },
 }, {
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills"]
+  ignores: [
+    "node_modules/**",
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "examples/**",
+    "skills",
+    // Berkas vendor minified untuk OCR Tesseract (di-host sendiri) — bukan
+    // kode yang kita tulis; jangan dilint.
+    "public/ocr/**",
+  ],
 }];
 
 export default eslintConfig;
