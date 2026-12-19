@@ -23,6 +23,22 @@ const nextConfig: NextConfig = {
   compress: true,
   // Generate ETags for caching
   generateEtags: true,
+  async headers() {
+    return [
+      {
+        // Aset OCR (Tesseract worker + core WASM + data bahasa) berukuran
+        // ~12 MB dan hanya berubah saat versi tesseract.js dinaikkan — cache
+        // setahun agar pendaftar berikutnya tidak mengunduh ulang.
+        source: "/ocr/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

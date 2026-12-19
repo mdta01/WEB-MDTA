@@ -68,6 +68,28 @@ export async function normalizeScanImage(file: File): Promise<File> {
 /* Tesseract                                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Aset Tesseract di-host sendiri di /public/ocr — JANGAN pakai default CDN.
+ *
+ * Default tesseract.js mengunduh worker, core WASM, dan data bahasa dari
+ * cdn.jsdelivr.net. CDN itu sering terblokir/berat bagi ISP Indonesia, jadi
+ * di praktik OCR selalu gagal memuat ("tidak mendeteksi") padahal engine dan
+ * parser lulus uji. Dengan meng-host sendiri (origin Vercel yang sama), semua
+ * berkas diunduh dari madinmu.my.id yang selalu dapat dijangkau pendaftar.
+ *
+ * Isi /public/ocr (versi terkunci pada tesseract.js 7.0.0):
+ *  - worker.min.js                          → workerPath
+ *  - core/tesseract-core-*-lstm.wasm.js     → corePath (WASM tertanam base64
+ *    di dalam .js — berkas .wasm terpisah tidak diperlukan; tiga varian agar
+ *    perangkat lama tanpa SIMD tetap bisa jalan)
+ *  - tessdata/eng.traineddata.gz            → langPath (model 4.0.0_best_int)
+ *
+ * Bila suatu saat menaikkan versi tesseract.js, salin ulang ketiga bagian ini.
+ */
+const OCR_WORKER_PATH = '/ocr/worker.min.js'
+const OCR_CORE_PATH = '/ocr/core'
+const OCR_LANG_PATH = '/ocr/tessdata'
+
 type TesseractWorker = {
   recognize: (image: Blob | File | string) => Promise<{ data: { text: string } }>
   terminate: () => Promise<unknown>
@@ -80,9 +102,13 @@ async function sharedWorker(): Promise<TesseractWorker> {
   if (!workerPromise) {
     workerPromise = (async () => {
       const { createWorker } = await import('tesseract.js')
-      // 'eng' cukup untuk teks Latin + angka (nama & NIK tidak pakai aksara
-      // khusus); 'ind' lebih besar dan tidak menambah akurasi digit.
-      const worker = await createWorker('eng')
+      // OEM 1 (LSTM_ONLY) — sama dengan default. 'eng' cukup untuk teks
+      // Latin + angka (nama & NIK tidak pakai aksara khusus).
+      const worker = await createWorker('eng', 1, {
+        workerPath: OCR_WORKER_PATH,
+        corePath: OCR_CORE_PATH,
+        langPath: OCR_LANG_PATH,
+      })
       return worker as unknown as TesseractWorker
     })().catch((error) => {
       workerPromise = null // Boleh dicoba lagi pada pembacaan berikutnya.
@@ -112,13 +138,19 @@ export async function readDocumentOnDevice(
   let best: { fields: OcrFields; score: number } | null = null
 
   for (const file of attempts) {
-    const text = await recognizeFile(file)
-    const fields = kind === 'kk' ? parseKkText(text) : parseAktaText(text)
-    const score = Object.values(fields).filter(Boolean).length
-    if (score > 0 && (!best || score > best.score)) {
-      best = { fields, score }
+    // Satu foto gagal dibaca (rusak/megabyte besar/worker error) tidak boleh
+    // membatalkan halaman lain — lanjut ke berikutnya.
+    try {
+      const text = await recognizeFile(file)
+      const fields = kind === 'kk' ? parseKkText(text) : parseAktaText(text)
+      const score = Object.values(fields).filter(Boolean).length
+      if (score > 0 && (!best || score > best.score)) {
+        best = { fields, score }
+      }
+      if (best && best.score >= 4) break // Sudah cukup — hemat baterai pendaftar.
+    } catch {
+      continue
     }
-    if (best && best.score >= 4) break // Sudah cukup — hemat baterai pendaftar.
   }
 
   if (!best) return { fields: {}, pagesUsed: attempts.length }
