@@ -11,18 +11,25 @@ export const maxDuration = 60
  * foto dikirim ke sini, model vision membaca teksnya, dan kolom formulir
  * terisi otomatis (pendaftar tetap memeriksa & mengoreksi).
  *
+ * Dua lingkungan, satu kontrak:
+ *  - hosting dengan akses model vision (sandbox/dev): foto dibaca model,
+ *    hasil JSON ketat dipetakan ke kolom formulir;
+ *  - hosting publik tanpa akses model (Vercel): jawaban tetap 200 dengan
+ *    `available: false` — formulir lalu memutar pembacaan ke peramban
+ *    (Tesseract, lihat `src/lib/ocr-client.ts`). Tidak pernah ada 500 yang
+ *    membuat pendaftar menyangka pendaftarannya gagal.
+ *
  * Privasi: foto TIDAK disimpan di mana pun — diproses di memori lalu buang.
  * Yang tersimpan di database hanya data formulir yang dikirim pengguna.
  *
  * Proteksi (endpoint publik):
- *  - maks 5 MB per foto, hanya JPEG/PNG/WebP;
+ *  - maks 5 MB per foto, hanya JPEG/PNG/WebP (tipe kosong dikenali dari isi);
  *  - rate limit 10 bacaan per jam per IP (model vision berbiaya);
  *  - jawaban model dipaksa JSON ketat — bila gagal, kiriman tetap bisa
  *    lanjut manual (OCR hanya kenyamanan, bukan keharusan).
  */
 
 const MAX_BYTES = 5 * 1024 * 1024
-const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const OCR_RATE_LIMIT = 10
 const OCR_WINDOW_MS = 60 * 60 * 1000
 
@@ -39,6 +46,21 @@ function ocrRateLimited(ip: string, now = Date.now()): boolean {
   }
   entry.count += 1
   return entry.count > OCR_RATE_LIMIT
+}
+
+/** Tipe gambar dari isi berkas — peramban HP kadang mengirim tipe kosong. */
+function sniffImageMime(bytes: Uint8Array, fallback: string): string | null {
+  if (bytes.length < 12) return null
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
+  if (
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+  ) {
+    return 'image/png'
+  }
+  const ascii = Array.from(bytes.slice(0, 12), (b) => String.fromCharCode(b)).join('')
+  if (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP') return 'image/webp'
+  if (ascii.startsWith('%PDF')) return 'application/pdf' // pendaftar salah lampir — ditolak di bawah.
+  return /image\/(jpeg|png|webp)/.test(fallback) ? fallback : null
 }
 
 /** JSON ketat dari jawaban model — buang pagar markdown bila ada. */
@@ -75,6 +97,16 @@ function normalizeDate(value: unknown): string | null {
     const month = dmy[2].padStart(2, '0')
     return `${dmy[3]}-${month}-${day}`
   }
+  const monthNames: Record<string, string> = {
+    JANUARI: '01', FEBRUARI: '02', PEBRUARI: '02', MARET: '03', APRIL: '04',
+    MEI: '05', JUNI: '06', JULI: '07', AGUSTUS: '08', SEPTEMBER: '09',
+    OKTOBER: '10', NOVEMBER: '11', DESEMBER: '12',
+  }
+  const named = raw.match(/^(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})$/)
+  if (named) {
+    const month = monthNames[named[2].toUpperCase()]
+    if (month) return `${named[3]}-${month}-${named[1].padStart(2, '0')}`
+  }
   const parsed = new Date(raw)
   if (!Number.isNaN(parsed.getTime())) {
     return parsed.toISOString().slice(0, 10)
@@ -92,7 +124,7 @@ function digits(value: unknown, max = 20): string | null {
 type OcrKind = 'kk' | 'akta'
 
 const PROMPTS: Record<OcrKind, string> = {
-  kk: `Kamu petugas input data yang teliti. Foto ini adalah halaman "Kartu Keluarga" (KK) Indonesia.
+  kk: `Kamu petugas input data yang teliti. Foto ini adalah halaman "Kartu Keluarga" (KK) Indonesia. Foto mungkin miring, kurang terang, atau diambil dari atas — bacalah sebaik mungkin.
 Baca teks pada foto dan kembalikan HANYA JSON valid (tanpa penjelasan) dengan bentuk:
 {
   "nomorKk": "16 digit nomor kartu keluarga, atau null",
@@ -105,7 +137,7 @@ Aturan:
 - Salin nama persis seperti tertulis (huruf kapital diperbolehkan).
 - "istri" adalah pasangan kepala keluarga (biasanya bertanda hubungan "ISTRI").
 - Nomor KK biasanya di bawah judul, 16 digit.`,
-  akta: `Kamu petugas input data yang teliti. Foto ini adalah halaman "Akta Kelahiran" (akta kelahiran / surat kelahiran) Indonesia atas nama seorang anak.
+  akta: `Kamu petugas input data yang teliti. Foto ini adalah halaman "Akta Kelahiran" (akta kelahiran / surat kelahiran) Indonesia atas nama seorang anak. Foto mungkin miring, kurang terang, atau diambil dari atas — bacalah sebaik mungkin.
 Baca teks pada foto dan kembalikan HANYA JSON valid (tanpa penjelasan) dengan bentuk:
 {
   "namaAnak": "nama lengkap anak, atau null",
@@ -150,15 +182,39 @@ export async function POST(request: NextRequest) {
     if (file.size === 0 || file.size > MAX_BYTES) {
       return NextResponse.json({ error: 'Ukuran foto maksimal 5 MB.' }, { status: 422 })
     }
-    if (!ALLOWED_MIME.has(file.type)) {
-      return NextResponse.json({ error: 'Foto harus JPG, PNG, atau WebP.' }, { status: 422 })
-    }
 
     const bytes = Buffer.from(await file.arrayBuffer())
-    const dataUrl = `data:${file.type};base64,${bytes.toString('base64')}`
+    // Tipe dari isi berkas lebih jujur daripada klaim peramban.
+    const mime = sniffImageMime(new Uint8Array(bytes), file.type)
+    if (!mime || mime === 'application/pdf') {
+      return NextResponse.json(
+        { error: 'Foto harus JPG, PNG, atau WebP (isi berkas tidak dikenali sebagai foto).' },
+        { status: 422 },
+      )
+    }
 
-    const { default: ZAI } = await import('z-ai-web-dev-sdk')
-    const zai = await ZAI.create()
+    /** Vision hanya tersedia bila konfigurasi model ada di lingkungan ini. */
+    let zai: Awaited<ReturnType<(typeof import('z-ai-web-dev-sdk'))['default']['create']>> | null = null
+    try {
+      const { default: ZAI } = await import('z-ai-web-dev-sdk')
+      zai = await ZAI.create()
+    } catch {
+      // Hosting publik tanpa konfigurasi model — bukan galat: formulir akan
+      // membaca dokumen di peramban (ocr-client.ts). Jawab rapi, bukan 500.
+      return NextResponse.json(
+        {
+          data: {
+            kind,
+            fields: null,
+            available: false,
+            message: 'Pembacaan lanjut di perangkat Anda…',
+          },
+        },
+        { status: 200 },
+      )
+    }
+
+    const dataUrl = `data:${mime};base64,${bytes.toString('base64')}`
     const response = await zai.chat.completions.createVision({
       model: 'glm-4.5v',
       messages: [
@@ -181,7 +237,7 @@ export async function POST(request: NextRequest) {
     if (!parsed) {
       // OCR gagal membaca — formulir tetap bisa diisi manual.
       return NextResponse.json(
-        { data: { kind, fields: null, message: 'Dokumen tidak dapat dibaca otomatis. Silakan isi manual.' } },
+        { data: { kind, fields: null, available: true, message: 'Dokumen tidak dapat dibaca otomatis. Silakan isi manual.' } },
         { status: 200 },
       )
     }
@@ -213,12 +269,12 @@ export async function POST(request: NextRequest) {
             motherName: str(parsed.namaIbu),
           }
 
-    return NextResponse.json({ data: { kind, fields } }, { status: 200 })
+    return NextResponse.json({ data: { kind, fields, available: true } }, { status: 200 })
   } catch (error) {
     console.error('[ppdb/ocr] error:', error)
     return NextResponse.json(
-      { error: 'Layanan pembacaan dokumen sedang sibuk. Silakan isi manual atau coba lagi.' },
-      { status: 502 },
+      { data: { kind: null, fields: null, available: false, message: 'Pembacaan lanjut di perangkat Anda…' } },
+      { status: 200 },
     )
   }
 }

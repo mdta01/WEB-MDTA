@@ -30,3 +30,9 @@ ALTER TABLE "PPDBRegistration" ADD COLUMN IF NOT EXISTS "guardianAddress"    TEX
 ALTER TABLE "PPDBRegistration" ADD COLUMN IF NOT EXISTS "housingStatus"    VARCHAR(20);
 ALTER TABLE "PPDBRegistration" ADD COLUMN IF NOT EXISTS "livingWith"       VARCHAR(20);
 ALTER TABLE "PPDBRegistration" ADD COLUMN IF NOT EXISTS "contactPhone"     VARCHAR(20);
+
+-- Berkas hasil scan (URL Cloudinary / PDF gabungan) — sering terlewat dan
+-- menjadi penyebab 500 "Terjadi kesalahan server" saat konfirmasi kiriman.
+ALTER TABLE "PPDBRegistration" ADD COLUMN IF NOT EXISTS "kkUrl"   TEXT;
+ALTER TABLE "PPDBRegistration" ADD COLUMN IF NOT EXISTS "aktaUrl" TEXT;
+ALTER TABLE "PPDBRegistration" ADD COLUMN IF NOT EXISTS "fotoUrl" TEXT;

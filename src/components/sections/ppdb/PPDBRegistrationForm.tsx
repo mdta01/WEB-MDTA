@@ -23,6 +23,7 @@ import {
   formatDate, formatGender, formatStatus,
 } from './PPDBFormParts'
 import { PPDBScanUpload, ScanSummaryChip, type PPDBScanImage } from './PPDBScanUpload'
+import { normalizeScanImage, readDocumentOnDevice, disposeOcrWorker } from '@/lib/ocr-client'
 
 /**
  * PPDBRegistrationForm — Multi-step registration form (5 langkah).
@@ -290,7 +291,11 @@ export function PPDBRegistrationForm() {
     const mapped: PPDBScanImage[] = []
     for (const file of files) {
       try {
-        mapped.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, file, dataUrl: await fileToDataUrl(file) })
+        // Normalkan dulu: JPEG sisi maks 1600px — HEIC dari iPhone, foto
+        // jumbo, dan tipe kosong dari kamera HP menjadi satu bentuk yang
+        // dikenal semua jalur (OCR server, OCR peramban, PDF, unggahan).
+        const normalized = await normalizeScanImage(file)
+        mapped.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, file: normalized, dataUrl: await fileToDataUrl(normalized) })
       } catch {
         toast.error('Ada foto yang gagal dibaca. Coba ambil ulang.')
       }
@@ -310,54 +315,87 @@ export function PPDBRegistrationForm() {
     else setAktaScans((prev) => prev.filter((img) => img.id !== id))
   }, [])
 
-  /** Baca otomatis (OCR) — kirim foto pertama ke server madinmu. */
+  /** Isi hanya kolom yang masih kosong — jangan menimpa isian manual. */
+  const fillFromOcr = useCallback(
+    (fields: Record<string, string | null>): number => {
+      let filled = 0
+      for (const [key, value] of Object.entries(fields)) {
+        if (!value) continue
+        const formKey = key as keyof PPDBFormData
+        if (key === 'gender' && !formData.gender) {
+          updateField('gender', value)
+          filled += 1
+          continue
+        }
+        if (typeof formData[formKey] === 'string' && !(formData[formKey] as string).trim()) {
+          updateField(formKey, value as never)
+          filled += 1
+        }
+      }
+      return filled
+    },
+    [formData, updateField]
+  )
+
+  /**
+   * Baca otomatis (OCR) — dua jalur berurutan:
+   *   1. server (model vision) — paling teliti bila tersedia;
+   *   2. peramban (Tesseract di perangkat pendaftar) — jalur utama di hosting
+   *      publik; foto tidak pernah meninggalkan ponsel.
+   * Keduanya gagal → pesan yang menenangkan, formulir tetap bisa manual.
+   */
   const runOcr = useCallback(
     async (kind: 'kk' | 'akta') => {
       const scans = kind === 'kk' ? kkScans : aktaScans
       if (scans.length === 0) return
       setOcrLoading((prev) => ({ ...prev, [kind]: true }))
       try {
+        // --- Jalur 1: server vision ---
         const fd = new FormData()
         fd.append('kind', kind)
         fd.append('file', scans[0].file)
         const res = await fetch('/api/ppdb/ocr', { method: 'POST', body: fd })
         const body = await res.json().catch(() => ({}))
-        if (!res.ok) {
+        if (res.ok && body?.data?.fields) {
+          const filled = fillFromOcr(body.data.fields as Record<string, string | null>)
+          setOcrDone((prev) => ({ ...prev, [kind]: true }))
+          if (filled > 0) {
+            toast.success(`${filled} kolom terisi otomatis dari ${kind === 'kk' ? 'KK' : 'akta'}`, {
+              description: 'Periksa kembali hasil bacaan sebelum mengirim.',
+            })
+          } else {
+            toast.info('Tidak ada kolom baru yang terisi', {
+              description: 'Semua kolom hasil bacaan sudah terisi manual.',
+            })
+          }
+          return
+        }
+
+        // Berkas salah (bukan foto) — tidak ada gunanya mencoba di perangkat.
+        if (!res.ok && res.status === 422) {
           toast.error('Pembacaan otomatis gagal', {
             description: body?.error ?? 'Silakan isi kolom secara manual.',
           })
           return
         }
-        const fields = body?.data?.fields as Record<string, string | null> | null
-        if (!fields) {
-          toast.info('Dokumen tidak dapat dibaca otomatis', {
-            description: 'Silakan lanjut mengisi kolom secara manual.',
-          })
-          return
-        }
-        // Isi hanya kolom yang masih kosong — jangan menimpa isian manual.
-        let filled = 0
-        for (const [key, value] of Object.entries(fields)) {
-          if (!value) continue
-          const formKey = key as keyof PPDBFormData
-          if (key === 'gender' && !formData.gender) {
-            updateField('gender', value)
-            filled += 1
-            continue
-          }
-          if (typeof formData[formKey] === 'string' && !(formData[formKey] as string).trim()) {
-            updateField(formKey, value as never)
-            filled += 1
-          }
-        }
-        setOcrDone((prev) => ({ ...prev, [kind]: true }))
+
+        // --- Jalur 2: peramban (Tesseract) — server tidak tersedia/gagal ---
+        toast.info('Membaca dokumen di perangkat Anda…', {
+          description: 'Ini butuh beberapa detik pertama kali (memuat pembaca teks).',
+        })
+        const { fields } = await readDocumentOnDevice(
+          kind,
+          scans.slice(0, 2).map((img) => img.file),
+        )
+        const filled = fillFromOcr(fields)
         if (filled > 0) {
+          setOcrDone((prev) => ({ ...prev, [kind]: true }))
           toast.success(`${filled} kolom terisi otomatis dari ${kind === 'kk' ? 'KK' : 'akta'}`, {
-            description: 'Periksa kembali hasil bacaan sebelum mengirim.',
+            description: 'Dibaca di perangkat — periksa dan koreksi sebelum mengirim.',
           })
         } else {
-          toast.info('Tidak ada kolom baru yang terisi', {
-            description: 'Semua kolom hasil bacaan sudah terisi manual.',
+          toast.info('Dokumen tidak dapat dibaca otomatis', {
+            description: 'Foto kurang jelas. Coba ambil ulang (lebih terang & tegak lurus) atau isi manual.',
           })
         }
       } catch {
@@ -368,7 +406,7 @@ export function PPDBRegistrationForm() {
         setOcrLoading((prev) => ({ ...prev, [kind]: false }))
       }
     },
-    [kkScans, aktaScans, formData, updateField]
+    [kkScans, aktaScans, fillFromOcr]
   )
 
   // ============ Per-step validation ============
@@ -616,17 +654,19 @@ export function PPDBRegistrationForm() {
         }
       } else {
         // Jalur lama (API madinmu) — PDF diunggah ke Cloudinary, URL disimpan.
+        // Scan adalah pelengkap, bukan syarat: kegagalan unggah TIDAK boleh
+        // menghalangi pendaftaran — data inti tetap terkirim, panitia tinggal
+        // meminta berkasnya saat verifikasi offline.
         let kkUrl: string | null = null
         let aktaUrl: string | null = null
         try {
           if (kkPdf) kkUrl = await uploadScanToCloudinary(kkPdf, 'raw')
           if (aktaPdf) aktaUrl = await uploadScanToCloudinary(aktaPdf, 'raw')
         } catch {
-          toast.error('Unggah berkas scan gagal', {
-            description: 'Periksa koneksi internet Anda, lalu coba kirim lagi.',
+          toast.warning('Berkas scan tidak terkirim', {
+            description: 'Data pendaftaran tetap dikirim tanpa berkas. Panitia akan meminta scan KK/akta saat verifikasi.',
+            duration: 7000,
           })
-          setSubmitting(false)
-          return
         }
 
         const payload = {

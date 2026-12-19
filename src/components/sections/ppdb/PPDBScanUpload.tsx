@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import { toast } from 'sonner'
 import { Camera, FileText, ImagePlus, Loader2, ScanText, X } from 'lucide-react'
 import { RippleButton } from '@/components/ui/ripple-button'
 
@@ -53,8 +54,15 @@ export function PPDBScanUpload({
 
   const handleFiles = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return
-    const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'))
-    if (files.length === 0) return
+    // Tipe kosong ("") lazim dari kamera HP tertentu — tetap terima; foto
+    // dinormalkan ke JPEG di induk (`addScans`) sebelum dipakai apa pun.
+    const files = Array.from(fileList).filter((f) => f.size > 0 && (f.type === '' || f.type.startsWith('image/')))
+    if (files.length === 0) {
+      toast.error('Berkas harus berupa foto (JPG/PNG).', {
+        description: 'Berkas PDF tidak bisa di-scan di sini — potret halamannya.',
+      })
+      return
+    }
     onAdd(files)
     // Reset agar memilih file yang sama lagi tetap memicu onChange.
     if (cameraRef.current) cameraRef.current.value = ''
