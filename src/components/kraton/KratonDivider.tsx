@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
  *  - variant="full"    : dua garis menyempit + diamond besar + titik emas
  *  - variant="minimal" : diamond tunggal tanpa garis (subtle separator)
  */
-type KratonDividerProps = {
+export type KratonDividerProps = {
   variant?: 'line' | 'full' | 'minimal'
   align?: 'center' | 'left'
   className?: string

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
 
 export async function PUT(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -16,6 +17,14 @@ export async function PUT(
     const suggestion = await db.suggestion.update({
       where: { id },
       data: { isRead: true },
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'suggestion',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { isRead: true },
     })
 
     return NextResponse.json(suggestion)

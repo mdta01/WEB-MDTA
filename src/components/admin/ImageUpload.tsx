@@ -148,7 +148,7 @@ export function ImageUpload({
           <button
             type="button"
             onClick={() => setShowUrlMode(!showUrlMode)}
-            className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+            className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {showUrlMode ? (
               <>

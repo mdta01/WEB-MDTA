@@ -182,7 +182,7 @@ export default function PushNotifManager() {
                     <button
                       key={t.label}
                       onClick={() => applyTemplate(t)}
-                      className="px-3 py-1.5 text-xs rounded-lg border border-[#e4e2de] bg-[#f5f3ef] hover:bg-[#003527] hover:text-white transition-colors"
+                      className="px-3 py-1.5 text-xs rounded-lg border border-[#e4e2de] bg-[#f5f3ef] hover:bg-[#003527] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {t.label}
                     </button>
@@ -247,7 +247,7 @@ export default function PushNotifManager() {
                   <button
                     type="button"
                     onClick={() => setPriority('normal')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       priority === 'normal'
                         ? 'bg-[#003527] text-white border-[#003527]'
                         : 'bg-[#f5f3ef] text-[#003527] hover:bg-[#efeeea] border-[#e4e2de]'
@@ -258,7 +258,7 @@ export default function PushNotifManager() {
                   <button
                     type="button"
                     onClick={() => setPriority('high')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       priority === 'high'
                         ? 'bg-[#cca72f] text-[#003527] border-[#003527]'
                         : 'bg-[#f5f3ef] text-[#895033] hover:bg-[#cca72f]/15 border-[#e4e2de]'

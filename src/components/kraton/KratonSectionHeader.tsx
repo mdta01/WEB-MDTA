@@ -27,7 +27,7 @@ import { KratonDivider } from './KratonDivider'
  *     subtitle="Menampilkan 5 berita terbaru"
  *   />
  */
-type KratonSectionHeaderProps = {
+export type KratonSectionHeaderProps = {
   /** Label kecil di atas judul (mis. "Informasi Publik"). Kosongkan untuk skip. */
   badge?: ReactNode
   /** Judul utama. Bisa string atau ReactNode (untuk highlight kata tertentu). */

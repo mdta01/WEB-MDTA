@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils'
  * tapi dengan styling Kraton yang konsisten. Tetap kompatibel dengan CardHeader,
  * CardContent, CardFooter dari "@/components/ui/card".
  */
-type KratonCardProps = {
+export type KratonCardProps = {
   children: ReactNode
   /** Varian warna. */
   variant?: 'parchment' | 'emerald' | 'gold'

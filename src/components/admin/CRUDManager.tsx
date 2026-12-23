@@ -463,6 +463,7 @@ export default function CRUDManager({
                           className="h-8 w-8 text-[#003527] hover:text-[#003527] hover:bg-[#003527]/8"
                           onClick={() => setViewItem(item)}
                           title="Lihat detail"
+                          aria-label={`Lihat detail ${itemName}`}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
@@ -473,6 +474,7 @@ export default function CRUDManager({
                             className="h-8 w-8 text-[#064e3b] hover:text-[#003527] hover:bg-[#064e3b]/8"
                             onClick={() => openEditForm(item)}
                             title="Edit"
+                            aria-label={`Edit ${itemName}`}
                           >
                             <Pencil className="h-4 w-4" />
                           </Button>
@@ -484,6 +486,7 @@ export default function CRUDManager({
                             className="h-8 w-8 text-[#ba1a1a] hover:text-[#ba1a1a] hover:bg-[#ba1a1a]/8"
                             onClick={() => setDeleteItem(item)}
                             title="Hapus"
+                            aria-label={`Hapus ${itemName}`}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -510,6 +513,7 @@ export default function CRUDManager({
                 className="h-8 w-8 sm:h-9 sm:w-9"
                 onClick={() => setPage(Math.max(1, page - 1))}
                 disabled={page === 1}
+                aria-label="Halaman sebelumnya"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -522,6 +526,7 @@ export default function CRUDManager({
                 className="h-8 w-8 sm:h-9 sm:w-9"
                 onClick={() => setPage(Math.min(totalPages, page + 1))}
                 disabled={page === totalPages}
+                aria-label="Halaman selanjutnya"
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -696,6 +701,9 @@ export default function CRUDManager({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Detail {itemName}</DialogTitle>
+            <DialogDescription>
+              Detail lengkap {itemName.toLowerCase()}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             {viewItem && formFields.map((field) => (

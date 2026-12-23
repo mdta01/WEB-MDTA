@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, useEffect, useCallback, Suspense, lazy, useSyncExternalStore } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
-import { useAppStore } from '@/store/useAppStore'
+import { useAppStore, type PageSection } from '@/store/useAppStore'
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 import WhatsAppButton from '@/components/layout/WhatsAppButton'
@@ -26,6 +26,7 @@ const GaleriSection = lazy(() => import('@/components/sections/GaleriSection'))
 const PengumumanSection = lazy(() => import('@/components/sections/PengumumanSection'))
 const PPDBSection = lazy(() => import('@/components/sections/PPDBSection'))
 const DownloadSection = lazy(() => import('@/components/sections/DownloadSection'))
+const UnduhApkSection = lazy(() => import('@/components/sections/UnduhApkSection'))
 const DakwahSection = lazy(() => import('@/components/sections/DakwahSection'))
 const KelembagaanSection = lazy(() => import('@/components/sections/KelembagaanSection'))
 const AlumniSection = lazy(() => import('@/components/sections/AlumniSection'))
@@ -64,20 +65,24 @@ function SectionRenderer() {
   const sectionOrder = [
     'beranda', 'profil', 'program', 'kelembagaan',
     'berita', 'pengumuman', 'prestasi', 'galeri', 'dakwah',
-    'ppdb', 'wali-santri', 'alumni', 'faq', 'download', 'kontak',
+    'ppdb', 'wali-santri', 'alumni', 'faq', 'download', 'unduh-apk', 'kontak',
   ] as const
+  // Catatan: 'unduh-apk' (Pusat Unduhan Aplikasi SIMADIN) tidak ada di menu nav —
+  // diakses via tautan footer "Unduh Aplikasi" (#unduh-apk) atau swipe setelah Download.
 
   const handleSwipe = useCallback((direction: 'left' | 'right') => {
     const currentIdx = sectionOrder.indexOf(currentPage as typeof sectionOrder[number])
     if (currentIdx === -1) return
 
+    // 'unduh-apk' belum ada di union PageSection (store) → cast terkendali,
+    // sama seperti tautan footer "Unduh Aplikasi".
     if (direction === 'left' && currentIdx < sectionOrder.length - 1) {
       // Swipe left → next section
-      setCurrentPage(sectionOrder[currentIdx + 1])
+      setCurrentPage(sectionOrder[currentIdx + 1] as PageSection)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } else if (direction === 'right' && currentIdx > 0) {
       // Swipe right → previous section
-      setCurrentPage(sectionOrder[currentIdx - 1])
+      setCurrentPage(sectionOrder[currentIdx - 1] as PageSection)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }, [currentPage, setCurrentPage])
@@ -92,6 +97,7 @@ function SectionRenderer() {
     pengumuman: <PengumumanSection />,
     ppdb: <PPDBSection />,
     download: <DownloadSection />,
+    'unduh-apk': <UnduhApkSection />,
     dakwah: <DakwahSection />,
     kelembagaan: <KelembagaanSection />,
     alumni: <AlumniSection />,

@@ -36,7 +36,7 @@ Admin panel MDTA Miftahul Ulum 01 sekarang bisa diinstall sebagai **APK Android*
 3. Android akan minta izin **"Install unknown apps"** → Allow
 4. Klik **Install** → tunggu proses selesai
 5. Buka app **MDTA Admin** dari app drawer
-6. Login: `mdta01` / `mdta@01`
+6. Login dengan akun admin madrasah (kredensial tidak dicatat di repositori).
 
 ### 4. Update APK (Versi Baru)
 

@@ -1,6 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  boolSchema,
+  nullableTextSchema,
+  parseJsonBody,
+  titleSchema,
+} from '@/lib/validation'
+
+const studentUpdateSchema = z.object({
+  name: titleSchema(100).optional(),
+  class: titleSchema(20).optional(),
+  nis: nullableTextSchema(20),
+  isActive: boolSchema.optional(),
+})
 
 export async function GET(
   _request: NextRequest,
@@ -37,11 +52,21 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await request.json()
+    const parsed = await parseJsonBody(request, studentUpdateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const student = await db.student.update({
       where: { id },
       data: body,
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'student',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { title: student.name },
     })
 
     return NextResponse.json(student)
@@ -52,7 +77,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -63,6 +88,13 @@ export async function DELETE(
 
     const { id } = await params
     await db.student.delete({ where: { id } })
+
+    await logAudit({
+      action: 'delete',
+      entity: 'student',
+      entityId: id,
+      ip: getClientIp(request.headers),
+    })
 
     return NextResponse.json({ message: 'Siswa berhasil dihapus' })
   } catch (error) {

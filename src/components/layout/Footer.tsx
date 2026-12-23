@@ -1,7 +1,8 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Facebook, Instagram, Youtube, MapPin, Phone, Mail, Clock, Send } from 'lucide-react'
+import { Facebook, Instagram, Youtube, MapPin, Phone, Mail, Clock, Download, Send } from 'lucide-react'
+import { useAppStore, type PageSection } from '@/store/useAppStore'
 import { SmartImage, pickImage } from '@/components/ui/smart-image'
 import { LQIP } from '@/lib/lqip'
 import NewsletterForm from '@/components/newsletter/NewsletterForm'
@@ -17,6 +18,17 @@ export default function Footer() {
     queryKey: ['settings'],
     queryFn: () => fetch('/api/settings').then(r => r.json()),
   })
+  const { setCurrentPage } = useAppStore()
+
+  // Navigasi ke Pusat Unduhan Aplikasi SIMADIN (section "#unduh-apk" di Beranda
+  // SPA). href="#unduh-apk" dipertahankan sebagai fallback; di SPA navigasi
+  // dilakukan via setCurrentPage (pattern handleNav di Header) agar section
+  // benar-benar dirender. 'unduh-apk' belum ada di union PageSection, maka
+  // perlu cast terkendali.
+  const handleUnduhApk = () => {
+    setCurrentPage('unduh-apk' as PageSection)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   const settings = Array.isArray(settingsData) ? settingsData : (settingsData?.settings || [])
   const getSetting = (key: string) => settings.find((s: { key: string }) => s.key === key)?.value || ''
@@ -126,6 +138,19 @@ export default function Footer() {
                   <Clock className="h-3.5 w-3.5 text-[#cca72f]" />
                 </div>
                 <span className="text-[#b0f0d6]/90 group-hover:text-white transition-colors">{getSetting('madrasah_service_hours') || 'Senin - Sabtu: 08.00 - 16.00 WIB'}</span>
+              </li>
+              <li>
+                <a
+                  href="#unduh-apk"
+                  onClick={(e) => { e.preventDefault(); handleUnduhApk() }}
+                  aria-label="Unduh Aplikasi SIMADIN"
+                  className="flex items-center gap-2 text-sm group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cca72f]/40"
+                >
+                  <span className="w-7 h-7 rounded-lg bg-[#064e3b]/60 group-hover:bg-[#cca72f]/20 flex items-center justify-center shrink-0 transition-all duration-300">
+                    <Download className="h-3.5 w-3.5 text-[#cca72f]" aria-hidden="true" />
+                  </span>
+                  <span className="text-[#b0f0d6]/90 group-hover:text-white transition-colors">Unduh Aplikasi</span>
+                </a>
               </li>
             </ul>
           </div>

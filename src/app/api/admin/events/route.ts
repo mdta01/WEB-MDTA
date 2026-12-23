@@ -1,7 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
 import { notifyEventUpdate } from '@/lib/notification-broadcast'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  isoDateSchema,
+  nullableTextSchema,
+  nullableUrlSchema,
+  parseJsonBody,
+  titleSchema,
+} from '@/lib/validation'
+
+const eventCreateSchema = z.object({
+  title: titleSchema(),
+  description: nullableTextSchema(100000),
+  date: isoDateSchema,
+  location: nullableTextSchema(255),
+  image: nullableUrlSchema,
+  category: z.string().trim().max(30).optional(),
+})
 
 export async function GET() {
   try {
@@ -27,22 +45,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Tidak terautentikasi' }, { status: 401 })
     }
 
-    const body = await request.json()
-    const { title, description, date, location, image, category } = body
-
-    if (!title || !date) {
-      return NextResponse.json({ error: 'Judul dan tanggal harus diisi' }, { status: 400 })
-    }
+    const parsed = await parseJsonBody(request, eventCreateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const event = await db.event.create({
       data: {
-        title,
-        description: description || null,
-        date: new Date(date),
-        location: location || null,
-        image: image || null,
-        category: category || 'kegiatan',
+        title: body.title,
+        description: body.description || null,
+        date: body.date,
+        location: body.location || null,
+        image: body.image || null,
+        category: body.category || 'kegiatan',
       },
+    })
+
+    await logAudit({
+      action: 'create',
+      entity: 'event',
+      entityId: event.id,
+      ip: getClientIp(request.headers),
+      meta: { title: event.title },
     })
 
     // Send push notification via FCM + VAPID

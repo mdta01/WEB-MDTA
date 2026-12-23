@@ -14,6 +14,7 @@ export const SECTION_LABELS: Record<string, string> = {
   alumni: 'Alumni',
   faq: 'FAQ',
   download: 'Download',
+  'unduh-apk': 'Unduh Aplikasi',
   kontak: 'Kontak',
   search: 'Pencarian',
 }

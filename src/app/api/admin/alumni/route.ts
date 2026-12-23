@@ -1,6 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  nullableTextSchema,
+  nullableUrlSchema,
+  parseJsonBody,
+  titleSchema,
+} from '@/lib/validation'
+
+const alumniCreateSchema = z.object({
+  name: titleSchema(100),
+  year: titleSchema(4),
+  testimony: nullableTextSchema(100000),
+  image: nullableUrlSchema,
+  currentActivity: nullableTextSchema(255),
+})
 
 export async function GET() {
   try {
@@ -26,21 +42,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Tidak terautentikasi' }, { status: 401 })
     }
 
-    const body = await request.json()
-    const { name, year, testimony, image, currentActivity } = body
-
-    if (!name || !year) {
-      return NextResponse.json({ error: 'Nama dan tahun harus diisi' }, { status: 400 })
-    }
+    const parsed = await parseJsonBody(request, alumniCreateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const alumni = await db.alumni.create({
       data: {
-        name,
-        year,
-        testimony: testimony || null,
-        image: image || null,
-        currentActivity: currentActivity || null,
+        name: body.name,
+        year: body.year,
+        testimony: body.testimony || null,
+        image: body.image || null,
+        currentActivity: body.currentActivity || null,
       },
+    })
+
+    await logAudit({
+      action: 'create',
+      entity: 'alumni',
+      entityId: alumni.id,
+      ip: getClientIp(request.headers),
+      meta: { title: alumni.name },
     })
 
     return NextResponse.json(alumni, { status: 201 })

@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import { nullableTextSchema, parseJsonBody, urlSchema, titleSchema } from '@/lib/validation'
+
+const galleryCreateSchema = z.object({
+  title: titleSchema(),
+  image: urlSchema,
+  category: z.string().trim().max(30).optional(),
+  year: nullableTextSchema(4),
+  type: z.string().trim().max(10).optional(),
+})
 
 export async function GET() {
   try {
@@ -26,21 +37,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Tidak terautentikasi' }, { status: 401 })
     }
 
-    const body = await request.json()
-    const { title, image, category, year, type } = body
-
-    if (!title || !image) {
-      return NextResponse.json({ error: 'Judul dan gambar harus diisi' }, { status: 400 })
-    }
+    const parsed = await parseJsonBody(request, galleryCreateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const gallery = await db.gallery.create({
       data: {
-        title,
-        image,
-        category: category || 'kegiatan',
-        year: year || null,
-        type: type || 'foto',
+        title: body.title,
+        image: body.image,
+        category: body.category || 'kegiatan',
+        year: body.year || null,
+        type: body.type || 'foto',
       },
+    })
+
+    await logAudit({
+      action: 'create',
+      entity: 'gallery',
+      entityId: gallery.id,
+      ip: getClientIp(request.headers),
+      meta: { title: gallery.title },
     })
 
     // Note (revision #7): push notifications are scoped to Berita, Dakwah,

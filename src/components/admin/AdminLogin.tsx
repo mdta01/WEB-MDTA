@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Lock, User, Eye, EyeOff, LogIn, Shield } from 'lucide-react'
-import { useAppStore } from '@/store/useAppStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,15 +18,18 @@ import { toast } from 'sonner'
 interface AdminLoginProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Dipanggil setelah login sukses — parent (mis. /admin) yang mengelola
+   *  state autentikasi via /api/admin/check + local state (pola yang sama
+   *  dengan AdminLoginPage di src/app/admin/page.tsx). */
+  onLoginSuccess?: (name: string) => void
 }
 
-export default function AdminLogin({ open, onOpenChange }: AdminLoginProps) {
+export default function AdminLogin({ open, onOpenChange, onLoginSuccess }: AdminLoginProps) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const { setAdminLoggedIn, setAdminMode } = useAppStore()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -54,8 +56,7 @@ export default function AdminLogin({ open, onOpenChange }: AdminLoginProps) {
         return
       }
 
-      setAdminLoggedIn(true, data.admin?.name || data.admin?.username || 'Admin')
-      setAdminMode(true)
+      onLoginSuccess?.(data.admin?.name || data.admin?.username || 'Admin')
       toast.success('Login berhasil!', {
         description: `Selamat datang, ${data.admin?.name || 'Admin'}`,
       })
@@ -155,7 +156,8 @@ export default function AdminLogin({ open, onOpenChange }: AdminLoginProps) {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#404944] hover:text-[#003527]"
+                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#404944] hover:text-[#003527] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>

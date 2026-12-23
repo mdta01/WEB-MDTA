@@ -10,6 +10,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { GPSLocationSetup } from '@/components/admin/GPSLocationSetup'
 import TrafficStats from '@/components/admin/TrafficStats'
+import TrendCards from '@/components/admin/TrendCards'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -341,6 +342,9 @@ export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           <StatCard key={stat.title} {...stat} />
         ))}
       </div>
+
+      {/* Trend Cards — grafik tren 14 hari + statistik ringkas PPDB/Pembayaran/Pengunjung */}
+      <TrendCards />
 
       {/* Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">

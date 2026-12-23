@@ -1,7 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
 import { notifyNewsUpdate } from '@/lib/notification-broadcast'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  boolSchema,
+  nullableTextSchema,
+  nullableUrlSchema,
+  parseJsonBody,
+  titleSchema,
+} from '@/lib/validation'
+
+const newsUpdateSchema = z.object({
+  title: titleSchema().optional(),
+  content: z.string().trim().min(1, 'wajib diisi').max(100000).optional(),
+  excerpt: nullableTextSchema(100000),
+  image: nullableUrlSchema,
+  category: z.string().trim().max(30).optional(),
+  isPublished: boolSchema.optional(),
+})
 
 export async function GET(
   _request: NextRequest,
@@ -38,11 +56,21 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await request.json()
+    const parsed = await parseJsonBody(request, newsUpdateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const news = await db.news.update({
       where: { id },
       data: body,
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'news',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { title: news.title },
     })
 
     // Send push notification via FCM + VAPID (only if published)
@@ -59,7 +87,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -70,6 +98,13 @@ export async function DELETE(
 
     const { id } = await params
     await db.news.delete({ where: { id } })
+
+    await logAudit({
+      action: 'delete',
+      entity: 'news',
+      entityId: id,
+      ip: getClientIp(request.headers),
+    })
 
     return NextResponse.json({ message: 'Berita berhasil dihapus' })
   } catch (error) {

@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import { nullableTextSchema, parseJsonBody, titleSchema, urlSchema } from '@/lib/validation'
+
+const galleryUpdateSchema = z.object({
+  title: titleSchema().optional(),
+  image: urlSchema.optional(),
+  category: z.string().trim().max(30).optional(),
+  year: nullableTextSchema(4),
+  type: z.string().trim().max(10).optional(),
+})
 
 export async function GET(
   _request: NextRequest,
@@ -37,11 +48,21 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await request.json()
+    const parsed = await parseJsonBody(request, galleryUpdateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const gallery = await db.gallery.update({
       where: { id },
       data: body,
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'gallery',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { title: gallery.title },
     })
 
     return NextResponse.json(gallery)
@@ -52,7 +73,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -63,6 +84,13 @@ export async function DELETE(
 
     const { id } = await params
     await db.gallery.delete({ where: { id } })
+
+    await logAudit({
+      action: 'delete',
+      entity: 'gallery',
+      entityId: id,
+      ip: getClientIp(request.headers),
+    })
 
     return NextResponse.json({ message: 'Galeri berhasil dihapus' })
   } catch (error) {

@@ -1,0 +1,60 @@
+# ============================================================
+# Uptime Check - ping produksi setiap 15 menit
+#
+# Memanggil:
+#   - https://mdta-tawangsari.vercel.app/api/health  (cek koneksi DB Neon)
+#   - https://mdta-tawangsari.vercel.app/            (halaman utama)
+#
+# Setiap endpoint dicoba maksimal 3x dengan jeda 30 detik.
+# curl -f membuat exit non-zero bila HTTP status >= 400, sehingga
+# job GAGAL dan GitHub mengirim notifikasi email ke akun yang
+# memantau repo (pastikan Watch > All Activity di repo GitHub).
+# Tidak ada secret yang dibutuhkan workflow ini.
+# ============================================================
+name: 'Uptime Check'
+
+on:
+  schedule:
+    # Setiap 15 menit
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Hindari penumpukan run bila produksi lama down
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Ping endpoint produksi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Cek endpoint produksi (3 percobaan per endpoint)
+        env:
+          BASE_URL: https://mdta-tawangsari.vercel.app
+        run: |
+          gagal=0
+          for path in "/api/health" "/"; do
+            sukses=0
+            for percobaan in 1 2 3; do
+              if curl -fsS --max-time 30 "${BASE_URL}${path}" > /dev/null 2>&1; then
+                echo "OK    ${BASE_URL}${path} (percobaan ${percobaan})"
+                sukses=1
+                break
+              fi
+              echo "GAGAL ${BASE_URL}${path} (percobaan ${percobaan})"
+              if [ "${percobaan}" -lt 3 ]; then
+                sleep 30
+              fi
+            done
+            if [ "${sukses}" -ne 1 ]; then
+              echo "::error::${BASE_URL}${path} tidak merespons setelah 3 percobaan"
+              gagal=1
+            fi
+          done
+          exit ${gagal}

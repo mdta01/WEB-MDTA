@@ -10,6 +10,7 @@ export type PageSection =
   | 'pengumuman' 
   | 'ppdb' 
   | 'download' 
+  | 'unduh-apk'
   | 'dakwah' 
   | 'kelembagaan' 
   | 'alumni' 
@@ -167,7 +168,7 @@ if (typeof window !== 'undefined') {
   if (initialHash) {
     const validPages: PageSection[] = [
       'beranda', 'profil', 'program', 'berita', 'prestasi', 'galeri',
-      'pengumuman', 'ppdb', 'download', 'dakwah', 'kelembagaan',
+      'pengumuman', 'ppdb', 'download', 'unduh-apk', 'dakwah', 'kelembagaan',
       'alumni', 'wali-santri', 'kontak', 'faq', 'search',
     ]
     if (validPages.includes(initialHash as PageSection)) {

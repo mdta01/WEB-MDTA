@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
 import { notifyAnnouncementUpdate } from '@/lib/notification-broadcast'
 import { WS_CATEGORIES } from '@/lib/wali-santri-categories'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  boolSchema,
+  optionalIntSchema,
+  optionalUrlSchema,
+  parseJsonBody,
+  textSchema,
+  titleSchema,
+} from '@/lib/validation'
 
 // Allowed values for Announcement.category (revision #7 — wali santri scope).
 // Default 'umum' is used when caller provides an unknown / missing value.
@@ -12,6 +22,16 @@ function normalizeCategory(v: unknown): string {
     ? v
     : 'umum'
 }
+
+const announcementCreateSchema = z.object({
+  title: titleSchema(),
+  content: textSchema(100000),
+  type: z.string().trim().max(20).optional(),
+  category: z.string().trim().max(30).optional(),
+  isActive: boolSchema.optional(),
+  priority: optionalIntSchema,
+  attachmentUrl: optionalUrlSchema,
+})
 
 export async function GET() {
   try {
@@ -37,31 +57,36 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Tidak terautentikasi' }, { status: 401 })
     }
 
-    const body = await request.json()
-    const { title, content, type, isActive, priority, attachmentUrl, category } = body
-
-    if (!title || !content) {
-      return NextResponse.json({ error: 'Judul dan konten harus diisi' }, { status: 400 })
-    }
+    const parsed = await parseJsonBody(request, announcementCreateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     // Auto-detect attachment type from URL extension
     let attachmentType: string | null = null
-    if (attachmentUrl) {
-      const extMatch = attachmentUrl.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip|txt)(\?|$)/i)
+    if (body.attachmentUrl) {
+      const extMatch = body.attachmentUrl.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip|txt)(\?|$)/i)
       attachmentType = extMatch ? 'pdf' : 'image'
     }
 
     const announcement = await db.announcement.create({
       data: {
-        title,
-        content,
-        type: type || 'general',
-        category: normalizeCategory(category),
-        isActive: isActive !== undefined ? isActive : true,
-        priority: priority || 0,
-        attachmentUrl: attachmentUrl || null,
+        title: body.title,
+        content: body.content,
+        type: body.type || 'general',
+        category: normalizeCategory(body.category),
+        isActive: body.isActive !== undefined ? body.isActive : true,
+        priority: body.priority || 0,
+        attachmentUrl: body.attachmentUrl || null,
         attachmentType,
       },
+    })
+
+    await logAudit({
+      action: 'create',
+      entity: 'announcement',
+      entityId: announcement.id,
+      ip: getClientIp(request.headers),
+      meta: { title: announcement.title },
     })
 
     // Send push notification via FCM + VAPID (only if active)

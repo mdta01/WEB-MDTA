@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { randomBytes } from 'crypto'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
 
 /**
  * Admin newsletter management — requires admin session cookie.
@@ -87,6 +88,13 @@ export async function POST(req: NextRequest) {
           where: { email },
           data: { status: 'active', name: name || existing.name, source: 'admin' },
         })
+        await logAudit({
+          action: 'update',
+          entity: 'newsletter',
+          entityId: updated.id,
+          ip: getClientIp(req.headers),
+          meta: { email: updated.email, reactivated: true },
+        })
         return NextResponse.json({ subscriber: updated, reactivated: true }, { status: 200 })
       }
       return NextResponse.json(
@@ -103,6 +111,14 @@ export async function POST(req: NextRequest) {
         unsubscribeToken: randomBytes(16).toString('hex'),
         source: 'admin',
       },
+    })
+
+    await logAudit({
+      action: 'create',
+      entity: 'newsletter',
+      entityId: subscriber.id,
+      ip: getClientIp(req.headers),
+      meta: { email: subscriber.email },
     })
 
     return NextResponse.json({ subscriber }, { status: 201 })
@@ -138,6 +154,14 @@ export async function PATCH(req: NextRequest) {
       data: { status: parsed.data.status },
     })
 
+    await logAudit({
+      action: 'update',
+      entity: 'newsletter',
+      entityId: subscriber.id,
+      ip: getClientIp(req.headers),
+      meta: { email: subscriber.email, status: subscriber.status },
+    })
+
     return NextResponse.json({ subscriber })
   } catch (error) {
     console.error('Admin newsletter patch error:', error)
@@ -160,6 +184,14 @@ export async function DELETE(req: NextRequest) {
     }
 
     await db.newsletterSubscriber.delete({ where: { id } })
+
+    await logAudit({
+      action: 'delete',
+      entity: 'newsletter',
+      entityId: id,
+      ip: getClientIp(req.headers),
+    })
+
     return NextResponse.json({ deleted: true })
   } catch (error) {
     console.error('Admin newsletter delete error:', error)

@@ -1,0 +1,99 @@
+# ============================================================
+# Backup Neon DB (mingguan) - WEB-MDTA
+#
+# PENTING - SEBELUM AKTIF:
+# 1. Set secret repo GitHub bernama DATABASE_URL
+#    (Settings > Secrets and variables > Actions > New repository
+#    secret). Nilainya HARUS Neon DIRECT connection string
+#    (non-pooled, host TANPA "-pooler", contoh:
+#    postgresql://user:pass@ep-xxxx-xxxx.neon.tech/neondb?sslmode=require).
+#    Jangan pakai URL pooled (-pooler) untuk pg_dump.
+# 2. Jangan pernah menulis kredensial di file ini.
+#
+# Restore: unduh artifact lalu jalankan
+#   pg_restore -d "$DATABASE_URL" --clean --if-exists <file>.dump
+# (gunakan DIRECT/URL tanpa pooler saat restore; detail di docs/OPS.md).
+#
+# Jadwal: Senin 03:00 UTC (Senin 10:00 WIB). Retensi artifact 90 hari.
+# ============================================================
+name: 'Backup Neon DB'
+
+on:
+  schedule:
+    # Setiap Senin 03:00 UTC
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-neon
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: pg_dump Neon lalu unggah artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validasi secret DATABASE_URL
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          # Gagal cepat bila secret belum diset (secrets tidak bisa
+          # dipakai langsung di `if:` GitHub Actions, jadi cek di bash).
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Secret DATABASE_URL belum diatur di repo."
+            echo "::error::Buka Settings > Secrets and variables > Actions > New repository secret, nama: DATABASE_URL."
+            echo "::error::Isi dengan Neon DIRECT (non-pooled) connection string, host tanpa '-pooler'."
+            exit 1
+          fi
+          echo "Secret DATABASE_URL tersedia (nilai tidak ditampilkan)."
+
+      - name: Pastikan pg_dump tersedia
+        run: |
+          if ! command -v pg_dump >/dev/null 2>&1; then
+            sudo apt-get update -y
+            sudo apt-get install -y postgresql-client
+          fi
+          pg_dump --version
+
+      - name: Simpan cap waktu untuk nama artifact
+        id: stamp
+        run: echo "stamp=$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_OUTPUT"
+
+      - name: Jalankan pg_dump
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          mkdir -p backup
+          pg_dump "$DATABASE_URL" \
+            --no-owner \
+            --no-privileges \
+            --format=custom \
+            --file="backup/neon-$(date +%Y%m%d-%H%M%S).dump"
+          ls -lh backup/
+
+      - name: Unggah artifact backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-backup-${{ steps.stamp.outputs.stamp }}
+          path: backup/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Ringkasan hasil backup
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "Backup Neon BERHASIL. Artifact 'neon-backup-${{ steps.stamp.outputs.stamp }}' tersimpan di halaman Actions (retensi 90 hari)."
+          else
+            echo "Backup Neon GAGAL (status job: ${{ job.status }})."
+            echo "Kemungkinan penyebab: secret DATABASE_URL belum diset, URL bukan Neon DIRECT, Neon suspend, atau jaringan."
+            echo "Panduan lengkap: docs/OPS.md."
+          fi

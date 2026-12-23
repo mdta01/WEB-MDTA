@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import { parseJsonBody, titleSchema } from '@/lib/validation'
+
+const downloadUpdateSchema = z.object({
+  title: titleSchema().optional(),
+  fileUrl: z.string().trim().min(1, 'wajib diisi').max(500).optional(),
+  category: z.string().trim().max(30).optional(),
+})
 
 export async function GET(
   _request: NextRequest,
@@ -37,11 +46,21 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await request.json()
+    const parsed = await parseJsonBody(request, downloadUpdateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const download = await db.download.update({
       where: { id },
       data: body,
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'download',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { title: download.title },
     })
 
     return NextResponse.json(download)
@@ -52,7 +71,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -63,6 +82,13 @@ export async function DELETE(
 
     const { id } = await params
     await db.download.delete({ where: { id } })
+
+    await logAudit({
+      action: 'delete',
+      entity: 'download',
+      entityId: id,
+      ip: getClientIp(request.headers),
+    })
 
     return NextResponse.json({ message: 'Download berhasil dihapus' })
   } catch (error) {

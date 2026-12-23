@@ -1,6 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  boolSchema,
+  optionalIntSchema,
+  parseJsonBody,
+} from '@/lib/validation'
+
+const faqUpdateSchema = z.object({
+  question: z.string().trim().min(1, 'wajib diisi').max(500, 'maksimal 500 karakter').optional(),
+  answer: z.string().trim().min(1, 'wajib diisi').max(100000).optional(),
+  order: optionalIntSchema,
+  isActive: boolSchema.optional(),
+})
 
 export async function GET(
   _request: NextRequest,
@@ -37,11 +51,21 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await request.json()
+    const parsed = await parseJsonBody(request, faqUpdateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const faq = await db.fAQ.update({
       where: { id },
       data: body,
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'faq',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { title: faq.question },
     })
 
     return NextResponse.json(faq)
@@ -52,7 +76,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -63,6 +87,13 @@ export async function DELETE(
 
     const { id } = await params
     await db.fAQ.delete({ where: { id } })
+
+    await logAudit({
+      action: 'delete',
+      entity: 'faq',
+      entityId: id,
+      ip: getClientIp(request.headers),
+    })
 
     return NextResponse.json({ message: 'FAQ berhasil dihapus' })
   } catch (error) {

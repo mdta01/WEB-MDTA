@@ -1,6 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  boolSchema,
+  nullableTextSchema,
+  optionalIntSchema,
+  parseJsonBody,
+  titleSchema,
+} from '@/lib/validation'
+
+const programUpdateSchema = z.object({
+  title: titleSchema().optional(),
+  description: z.string().trim().min(1, 'wajib diisi').max(100000).optional(),
+  category: z.string().trim().max(30).optional(),
+  icon: nullableTextSchema(50),
+  order: optionalIntSchema,
+  isActive: boolSchema.optional(),
+})
 
 export async function GET(
   _request: NextRequest,
@@ -37,11 +55,21 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await request.json()
+    const parsed = await parseJsonBody(request, programUpdateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const program = await db.program.update({
       where: { id },
       data: body,
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'program',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { title: program.title },
     })
 
     return NextResponse.json(program)
@@ -52,7 +80,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -63,6 +91,13 @@ export async function DELETE(
 
     const { id } = await params
     await db.program.delete({ where: { id } })
+
+    await logAudit({
+      action: 'delete',
+      entity: 'program',
+      entityId: id,
+      ip: getClientIp(request.headers),
+    })
 
     return NextResponse.json({ message: 'Program berhasil dihapus' })
   } catch (error) {

@@ -17,6 +17,7 @@ import {
   requestFcmToken,
   onForegroundMessage,
 } from '@/lib/firebase-client'
+import { isWithinQuietHours, loadNotifPrefs } from '@/lib/notification-prefs'
 
 /**
  * Floating notification permission prompt.
@@ -66,6 +67,12 @@ export function NotificationPermission() {
     let unsub: (() => void) | null = null
     onForegroundMessage((payload) => {
       console.info('[FCM] Foreground message:', payload)
+      // Jam tenang: heningkan toast foreground saat berada di dalam jendela jam
+      // tenang (lihat catatan coverage di src/lib/notification-prefs.ts).
+      if (isWithinQuietHours(loadNotifPrefs())) {
+        console.info('[FCM] Foreground toast diheningkan (jam tenang aktif)')
+        return
+      }
       // Show in-app toast (since browser notification might be missed in foreground)
       const title = payload.notification?.title || 'Update Baru'
       const body = payload.notification?.body || ''
@@ -120,7 +127,8 @@ export function NotificationPermission() {
               description: 'Anda akan mendapat notifikasi bahkan saat browser ditutup.',
               duration: 5000,
             })
-            // Show a test notification
+            // Show a test notification (sengaja TIDAK diheningkan jam tenang —
+            // ini konfirmasi langsung atas aksi user, bukan notifikasi masuk)
             import('@/lib/notification').then(({ showNotification }) => {
               showNotification({
                 title: 'Notifikasi Aktif',

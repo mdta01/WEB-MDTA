@@ -1,6 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  boolSchema,
+  nullableUrlSchema,
+  parseJsonBody,
+  titleSchema,
+} from '@/lib/validation'
+
+const testimonialUpdateSchema = z.object({
+  name: titleSchema(100).optional(),
+  role: titleSchema(30).optional(),
+  content: z.string().trim().min(1, 'wajib diisi').max(100000).optional(),
+  image: nullableUrlSchema,
+  isActive: boolSchema.optional(),
+})
 
 export async function GET(
   _request: NextRequest,
@@ -37,11 +53,21 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await request.json()
+    const parsed = await parseJsonBody(request, testimonialUpdateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const testimonial = await db.testimonial.update({
       where: { id },
       data: body,
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'testimonial',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { title: testimonial.name },
     })
 
     return NextResponse.json(testimonial)
@@ -52,7 +78,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -63,6 +89,13 @@ export async function DELETE(
 
     const { id } = await params
     await db.testimonial.delete({ where: { id } })
+
+    await logAudit({
+      action: 'delete',
+      entity: 'testimonial',
+      entityId: id,
+      ip: getClientIp(request.headers),
+    })
 
     return NextResponse.json({ message: 'Testimoni berhasil dihapus' })
   } catch (error) {

@@ -10,7 +10,7 @@ export async function GET() {
     const authenticated = await isAdminAuthenticated()
     if (authenticated) {
       // Get the first admin's name for display
-      let admin = null
+      let admin: { name: string } | null = null
       try {
         admin = await db.admin.findFirst()
       } catch (dbError) {

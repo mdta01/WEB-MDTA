@@ -1,9 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  boolSchema,
+  isoDateSchema,
+  nullableTextSchema,
+  parseJsonBody,
+  titleSchema,
+} from '@/lib/validation'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+
+const meetingCreateSchema = z.object({
+  title: titleSchema(),
+  date: isoDateSchema,
+  time: titleSchema(50),
+  location: nullableTextSchema(255),
+  description: nullableTextSchema(100000),
+  isActive: boolSchema.optional(),
+})
 
 // GET — list all meetings (admin, including inactive)
 export async function GET() {
@@ -29,26 +47,29 @@ export async function POST(request: NextRequest) {
     if (!isAuth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
-    const body = await request.json()
-    const { title, date, time, location, description, isActive } = body
-
-    if (!title || !date || !time) {
-      return NextResponse.json(
-        { error: 'Judul, tanggal, dan waktu harus diisi' },
-        { status: 400 }
-      )
-    }
+    const parsed = await parseJsonBody(request, meetingCreateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const meeting = await db.waliSantriMeeting.create({
       data: {
-        title,
-        date: new Date(date),
-        time,
-        location: location || null,
-        description: description || null,
-        isActive: isActive !== undefined ? Boolean(isActive) : true,
+        title: body.title,
+        date: body.date,
+        time: body.time,
+        location: body.location || null,
+        description: body.description || null,
+        isActive: body.isActive !== undefined ? body.isActive : true,
       },
     })
+
+    await logAudit({
+      action: 'create',
+      entity: 'wali_santri_meeting',
+      entityId: meeting.id,
+      ip: getClientIp(request.headers),
+      meta: { title: meeting.title },
+    })
+
     return NextResponse.json(meeting)
   } catch (error) {
     console.error('Create wali santri meeting error:', error)

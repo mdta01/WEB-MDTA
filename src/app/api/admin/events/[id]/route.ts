@@ -1,7 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
 import { notifyEventUpdate } from '@/lib/notification-broadcast'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  isoDateSchema,
+  nullableTextSchema,
+  nullableUrlSchema,
+  parseJsonBody,
+  titleSchema,
+} from '@/lib/validation'
+
+const eventUpdateSchema = z.object({
+  title: titleSchema().optional(),
+  description: nullableTextSchema(100000),
+  date: isoDateSchema.optional(),
+  location: nullableTextSchema(255),
+  image: nullableUrlSchema,
+  category: z.string().trim().max(30).optional(),
+})
 
 export async function GET(
   _request: NextRequest,
@@ -38,15 +56,21 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await request.json()
-
-    if (body.date) {
-      body.date = new Date(body.date)
-    }
+    const parsed = await parseJsonBody(request, eventUpdateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const event = await db.event.update({
       where: { id },
       data: body,
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'event',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { title: event.title },
     })
 
     // Send push notification via FCM + VAPID
@@ -63,7 +87,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -74,6 +98,13 @@ export async function DELETE(
 
     const { id } = await params
     await db.event.delete({ where: { id } })
+
+    await logAudit({
+      action: 'delete',
+      entity: 'event',
+      entityId: id,
+      ip: getClientIp(request.headers),
+    })
 
     return NextResponse.json({ message: 'Acara berhasil dihapus' })
   } catch (error) {

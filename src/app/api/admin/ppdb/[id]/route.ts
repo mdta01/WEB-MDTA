@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import { parseJsonBody } from '@/lib/validation'
+
+const ppdbStatusSchema = z.object({
+  status: z.string().trim().min(1, 'wajib diisi').max(20),
+})
 
 export async function PUT(
   request: NextRequest,
@@ -13,16 +20,20 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await request.json()
-    const { status } = body
-
-    if (!status) {
-      return NextResponse.json({ error: 'Status harus diisi' }, { status: 400 })
-    }
+    const parsed = await parseJsonBody(request, ppdbStatusSchema)
+    if (!parsed.ok) return parsed.response
 
     const registration = await db.pPDBRegistration.update({
       where: { id },
-      data: { status },
+      data: { status: parsed.data.status },
+    })
+
+    await logAudit({
+      action: 'update',
+      entity: 'ppdb_registration',
+      entityId: id,
+      ip: getClientIp(request.headers),
+      meta: { name: registration.name, status: registration.status },
     })
 
     return NextResponse.json(registration)

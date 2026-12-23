@@ -1,6 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/auth'
+import { getClientIp, logAudit } from '@/lib/audit'
+import {
+  boolSchema,
+  nullableTextSchema,
+  nullableUrlSchema,
+  optionalIntSchema,
+  parseJsonBody,
+  titleSchema,
+} from '@/lib/validation'
+
+const teacherCreateSchema = z.object({
+  name: titleSchema(100),
+  position: titleSchema(100),
+  subject: nullableTextSchema(100),
+  phone: nullableTextSchema(20),
+  image: nullableUrlSchema,
+  order: optionalIntSchema,
+  isActive: boolSchema.optional(),
+})
 
 export async function GET() {
   try {
@@ -26,23 +46,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Tidak terautentikasi' }, { status: 401 })
     }
 
-    const body = await request.json()
-    const { name, position, subject, image, phone, order, isActive } = body
-
-    if (!name || !position) {
-      return NextResponse.json({ error: 'Nama dan jabatan harus diisi' }, { status: 400 })
-    }
+    const parsed = await parseJsonBody(request, teacherCreateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const teacher = await db.teacher.create({
       data: {
-        name,
-        position,
-        subject: subject || null,
-        image: image || null,
-        phone: phone || null,
-        order: order || 0,
-        isActive: isActive !== undefined ? isActive : true,
+        name: body.name,
+        position: body.position,
+        subject: body.subject || null,
+        image: body.image || null,
+        phone: body.phone || null,
+        order: body.order || 0,
+        isActive: body.isActive !== undefined ? body.isActive : true,
       },
+    })
+
+    await logAudit({
+      action: 'create',
+      entity: 'teacher',
+      entityId: teacher.id,
+      ip: getClientIp(request.headers),
+      meta: { title: teacher.name },
     })
 
     return NextResponse.json(teacher, { status: 201 })

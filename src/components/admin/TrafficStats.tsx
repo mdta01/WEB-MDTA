@@ -153,8 +153,9 @@ export default function TrafficStats() {
           {/* Live toggle */}
           <button
             onClick={() => setIsLive((v) => !v)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#e4e2de] bg-white text-xs font-medium hover:bg-[#f5f3ef] transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#e4e2de] bg-white text-xs font-medium hover:bg-[#f5f3ef] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title={isLive ? 'Auto-refresh aktif (30s)' : 'Auto-refresh nonaktif'}
+            aria-label={isLive ? 'Matikan auto-refresh' : 'Aktifkan auto-refresh'}
           >
             <span className="relative flex h-2 w-2">
               {isLive && (
@@ -175,6 +176,7 @@ export default function TrafficStats() {
             disabled={isFetching}
             className="h-8 px-2"
             title="Refresh data"
+            aria-label="Muat ulang data traffic"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
           </Button>

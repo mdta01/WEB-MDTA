@@ -465,3 +465,28 @@ model PageView {
   @@index([createdAt])
   @@index([visitorHash])
 }
+
+/// Audit trail: records every admin mutation (create/update/delete) and
+/// login events (success/failed) for security + accountability.
+/// Used also as durable storage for login rate-limiting (failed attempts).
+/// NOTE: `meta` is a JSON string (not Prisma Json) to stay compatible
+/// across PostgreSQL (Neon) and local SQLite.
+model AuditLog {
+  id        String   @id @default(cuid())
+  /// Event type, e.g. "create", "update", "delete", "login_success", "login_failed"
+  action    String  
+  /// Entity/model affected, e.g. "news", "announcement", "auth"
+  entity    String  
+  entityId  String? 
+  /// Actor identity when known (login events), else null for static-session admins
+  adminName String? 
+  /// Anonymized client IP (x-forwarded-for first hop, truncated)
+  ip        String? 
+  /// JSON-encoded extra details: {fields, username, userAgent, ...}
+  meta      String? 
+  createdAt DateTime @default(now())
+
+  @@index([action, createdAt])
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
