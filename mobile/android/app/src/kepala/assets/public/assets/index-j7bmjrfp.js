@@ -1,0 +1,1 @@
+import{r}from"./index-jDOnuKro.js";import{g as a,i as o}from"./index-B4BzWSgJ.js";function t(){o({variableName:r("scrollbar.width").name})}function c(){a({variableName:r("scrollbar.width").name})}export{t as b,c as u};

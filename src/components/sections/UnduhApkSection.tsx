@@ -1,7 +1,8 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { BookOpen, Download, Info, ShieldCheck, Users, Wallet } from 'lucide-react'
+import { BookOpen, Download, Info, RefreshCw, ShieldCheck, Users, Wallet } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -26,9 +27,13 @@ import { KratonSectionHeader } from '@/components/kraton'
  * agar tetap terbaca kamera di kedua tema.
  */
 
-// Versi APK — satu sumber kebenaran untuk QR, tombol unduh, dan badge.
-// Naikkan versi ini (dan letakkan berkas di public/apk/) saat rilis baru.
-export const SIMADIN_APK_VERSION = '1.0.9'
+// Versi berkas APK di public/apk/ — satu sumber untuk QR, tombol unduh, dan
+// badge. Naikkan bersamaan dengan: mobile/android/app/build.gradle
+// (versionName/versionCode) dan apps/mobile/package.json di repo SIMADIN.
+// Kebijakan versi yang ditampilkan aplikasi diambil dari endpoint APP_VERSION
+// API SIMADIN (lihat /api/simadin/app-version) — halaman ini hanya menyimpan
+// versi berkasnya sendiri; kalau keduanya tidak sama, strip peringatan muncul.
+export const SIMADIN_APK_VERSION = '1.1.0'
 
 // Path dasar berkas APK di folder public/ (public/apk/simadin-*.apk)
 const APK_BASE = '/apk/simadin-'
@@ -83,7 +88,46 @@ function apkPath(roleKey: string): string {
   return `${APK_BASE}${roleKey}-${SIMADIN_APK_VERSION}-release.apk`
 }
 
+/** Jawaban proxy kebijakan versi (/api/simadin/app-version). */
+interface VersionPolicy {
+  latest: string
+  minVersion: string
+  source: 'server' | 'fallback'
+}
+
+/**
+ * useLatestVersionPolicy — versi terbaru menurut kebijakan API SIMADIN.
+ *
+ * Ini menutup keluhan "versi tidak sinkron dengan tampilan" di sisi web:
+ * angka versi yang dulu diketik manual di halaman ini kini dibandingkan
+ * langsung dengan kebijakan APP_VERSION yang sama dengan yang dibaca APK.
+ * Gagal fetch → null (badge tetap memakai konstanta berkas, tidak ada
+ * strip peringatan palsu).
+ */
+function useLatestVersionPolicy(): VersionPolicy | null {
+  const [policy, setPolicy] = useState<VersionPolicy | null>(null)
+  useEffect(() => {
+    let alive = true
+    fetch('/api/simadin/app-version')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { data?: VersionPolicy } | null) => {
+        if (alive && body?.data?.latest) setPolicy(body.data)
+      })
+      .catch(() => {
+        /* offline — badge konstanta tetap benar untuk berkas di halaman ini */
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+  return policy
+}
+
 export default function UnduhApkSection() {
+  const policy = useLatestVersionPolicy()
+  /** Kebijakan menyebut versi yang BELUM ada berkasnya di halaman ini. */
+  const behindPolicy = policy?.source === 'server' && policy.latest !== SIMADIN_APK_VERSION
+
   return (
     <section
       id="unduh-apk"
@@ -99,6 +143,34 @@ export default function UnduhApkSection() {
         subtitle="Aplikasi administrasi SIMADIN tersedia untuk empat peran: kepala madrasah, guru, bendahara, dan wali santri. Demi keamanan data, unduh aplikasi hanya melalui situs resmi madrasah."
         align="center"
       />
+
+      {/* Strip status kebijakan versi — tampil hanya bila kebijakan API
+          SIMADIN menyebut versi yang belum tersedia di halaman ini (berkas
+          APK sedang menyebar), atau sekadar membenarkan versi sinkron. */}
+      {policy?.source === 'server' && (
+        <p
+          role="status"
+          className={`mx-auto flex max-w-2xl items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs leading-relaxed ${
+            behindPolicy
+              ? 'border-amber-300 bg-amber-50 text-amber-900'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+          }`}
+        >
+          <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {behindPolicy ? (
+            <span>
+              Kebijakan versi terbaru: <strong>v{policy.latest}</strong>. Berkas v{SIMADIN_APK_VERSION} di
+              halaman ini sedang disesuaikan — aplikasi terpasang juga memeriksa pembaruan
+              otomatis (Pengaturan → Informasi Aplikasi).
+            </span>
+          ) : (
+            <span>
+              Versi terbaru <strong>v{policy.latest}</strong> tersinkron dengan kebijakan APP_VERSION
+              API SIMADIN — aplikasi terpasang memeriksa pembaruan otomatis.
+            </span>
+          )}
+        </p>
+      )}
 
       {/* Grid kartu peran */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -211,9 +283,12 @@ export default function UnduhApkSection() {
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#cca72f]" aria-hidden="true" />
             <span>
               Berkas .apk versi rilis (signed release), disediakan untuk distribusi
-              internal madrasah — unduh hanya dari situs resmi. Pengguna versi lama
-              (1.0.8) perlu menghapus aplikasi lama terlebih dahulu sebelum memasang
-              1.0.9; versi berikutnya ter-update langsung tanpa hapus-install.
+              internal madrasah — unduh hanya dari situs resmi. Pengguna 1.0.8 (debug lama)
+              perlu menghapus aplikasi lama dulu sebelum memasang v{SIMADIN_APK_VERSION}; sejak v1.0.9
+              signature sudah tetap, jadi versi berikutnya ter-update langsung tanpa
+              hapus-install. Aplikasi juga memeriksa pembaruan otomatis lewat kebijakan
+              APP_VERSION: versi di bawah minimum ditandai wajib update, versi lama lainnya
+              diberi tawaran yang bisa ditunda.
             </span>
           </p>
         </div>

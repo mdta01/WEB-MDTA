@@ -29,24 +29,43 @@ mobile/
    menyimpan cache versi lama; setelah update APK, index.html lama dilayani dari
    cache → chunk hash baru 404 → layar hijau kosong + versi tampilan basi.
    Solusi: script inline di `index.html` setiap boot meng-unregister SW dan
-   membersihkan CacheStorage. Ditambah `backgroundColor` WebView disamakan
+   membersihkan CacheStorage — script ini kini hidup di **sumber**
+   (`apps/mobile/index.html` repo SIMADIN; hanya aktif di WebView/Capacitor,
+   PWA web tidak tersentuh) sehingga tidak hilang lagi saat web bundle
+   di-rebuild. Ditambah `backgroundColor` WebView disamakan
    `#064e2b` (tidak ada flash hijau/putih), splash Android 12+ hijau + logo.
-3. **Versi sinkron** — `versionName` di `app/build.gradle` WAJIB sama dengan
-   string versi di UI aplikasi (`SettingsView-*.js`, `LoginView-*.js` di
-   `app/src/*/assets/public/assets/`) dan konstanta `SIMADIN_APK_VERSION` di
-   web (`src/components/sections/UnduhApkSection.tsx`).
+3. **Versi sinkron (kebijakan APP_VERSION)** — sumber versi aplikasi adalah
+   `apps/mobile/package.json#version` di repo SIMADIN (disuntik Vite sebagai
+   `__APP_VERSION__`). Saat boot, APK memanggil `GET /api/app-version`
+   (kebijakan di var `APP_VERSION_*` Worker — lihat `docs/update-policy.md`
+   di repo SIMADIN): di bawah `minVersion` = layar wajib update; di bawah
+   `latest` = dialog yang bisa ditunda; sisanya diam. Halaman web ikut
+   membaca kebijakan yang sama via `/api/simadin/app-version`. Yang masih
+   manual (memang harus): `versionName`/`versionCode` di `app/build.gradle`
+   = versi APK yang di-build; `SIMADIN_APK_VERSION` di
+   `src/components/sections/UnduhApkSection.tsx` = versi berkas di
+   `public/apk/`.
+   - versionCode pattern: `major*100 + minor*10 + patch` (1.1.0 → 110).
 
 ## Cara rilis versi baru
 
-1. Naikkan versi di 3 tempat (harus identik):
-   - `mobile/android/app/build.gradle` → `versionCode` (naik +1) & `versionName "1.0.x"`
-   - `app/src/{role}/assets/public/assets/SettingsView-*.js` + `LoginView-*.js`
-     → string `"1.0.x"` (atau ganti web bundle hasil build terbaru)
-   - `src/components/sections/UnduhApkSection.tsx` → `SIMADIN_APK_VERSION`
-2. Commit + push ke `main` → workflow **"Build SIMADIN APK (Release)"** berjalan
+1. Di repo SIMADIN (`apps/mobile`): naikkan `package.json#version` (mis.
+   `1.1.0`), build 4 bundel web (`SIMADIN_APP=<peran>
+   VITE_SIMADIN_API=https://simadin-api.mdtamiftahululum001.workers.dev npm
+   run build --workspace @simadin/mobile`), salin `dist/` ke
+   `app/src/{role}/assets/public/` di shell ini.
+2. Di repo ini: naikkan `versionCode` (pola `major*100+minor*10+patch`)
+   & `versionName` di `mobile/android/app/build.gradle`, dan
+   `SIMADIN_APK_VERSION` di `src/components/sections/UnduhApkSection.tsx`.
+3. Di repo SIMADIN: naikkan var `APP_VERSION_LATEST` (dan `APP_VERSION_MIN`
+   bila ada versi yang mau dipensiunkan paksa) di
+   `apps/api/wrangler{,.staging,.production}.toml`, deploy Worker staging →
+   produksi (Actions → Deploy Cloudflare). Checklist lengkap:
+   `docs/update-policy.md` di repo SIMADIN.
+4. Commit + push ke `main` → workflow **"Build SIMADIN APK (Release)"** berjalan
    otomatis (atau trigger manual di GitHub → Actions).
-3. Workflow mem-build 4 APK signed release, memverifikasi signature, lalu
-   commit `public/apk/simadin-{role}-1.0.x-release.apk` → Vercel deploy otomatis.
+5. Workflow mem-build 4 APK signed release, memverifikasi signature, lalu
+   commit `public/apk/simadin-{role}-{versi}-release.apk` → Vercel deploy otomatis.
 
 ## Build manual (lokal, butuh Android SDK)
 
