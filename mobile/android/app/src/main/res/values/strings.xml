@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- app_name, title_activity_main: dibuat per-flavor lewat resValue di app/build.gradle.
+         package_name / custom_url_scheme tidak dipakai runtime Capacitor 9. -->
+    <string name="package_name">id.sch.simadin.app</string>
+</resources>

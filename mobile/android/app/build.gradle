@@ -1,0 +1,94 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+
+// ============================================================
+// Signing release — keystore tetap (reproducible).
+// Baca kredensial dari keystore/keystore.properties (di-commit
+// pada repo privat ini untuk distribusi internal madrasah).
+// ============================================================
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("keystore/keystore.properties")
+def hasReleaseKeystore = keystorePropertiesFile.exists()
+if (hasReleaseKeystore) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+android {
+    namespace = "id.sch.simadin.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId "id.sch.simadin.wali"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // SIMADIN 1.0.9 — HARUS sinkron dengan versi yang tampil di UI aplikasi
+        // (SettingsView/LoginView) dan dengan Pusat Unduhan di web (UnduhApkSection).
+        versionCode 9
+        versionName "1.0.9"
+        resValue "string", "title_activity_main", "SIMADIN"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+
+    flavorDimensions "role"
+    productFlavors {
+        kepala {
+            dimension "role"
+            applicationId "id.sch.simadin.kepala"
+            resValue "string", "app_name", "SIMADIN Kepala"
+        }
+        guru {
+            dimension "role"
+            applicationId "id.sch.simadin.guru"
+            resValue "string", "app_name", "SIMADIN Guru"
+        }
+        bendahara {
+            dimension "role"
+            applicationId "id.sch.simadin.bendahara"
+            resValue "string", "app_name", "SIMADIN Bendahara"
+        }
+        wali {
+            dimension "role"
+            applicationId "id.sch.simadin.wali"
+            resValue "string", "app_name", "SIMADIN Wali"
+        }
+    }
+
+    if (hasReleaseKeystore) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'

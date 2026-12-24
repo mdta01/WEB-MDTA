@@ -1,0 +1,10 @@
+{
+	"appId": "id.sch.simadin.bendahara",
+	"appName": "SIMADIN Bendahara",
+	"webDir": "public",
+	"bundledWebRuntime": false,
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#064e2b"
+	}
+}

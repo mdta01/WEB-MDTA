@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash pra-Android 12: bidang hijau penuh + logo madrasah di tengah
+     (layer-list, tidak terdistorsi kecempung layar). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item android:gravity="center">
+        <bitmap
+            android:src="@mipmap/splash_logo"
+            android:gravity="center" />
+    </item>
+</layer-list>

@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- Branding SIMADIN: emerald gelap + latar ikon putih -->
+    <color name="colorPrimary">#064e2b</color>
+    <color name="colorPrimaryDark">#064e2b</color>
+    <color name="colorAccent">#0f766e</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="splash_background">#064e2b</color>
+</resources>

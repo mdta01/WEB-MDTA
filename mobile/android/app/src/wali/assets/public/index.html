@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id" data-app-role="wali">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/logo-simadin.png" />
+    <link rel="apple-touch-icon" href="/logo-simadin.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#064e2b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="SIMADIN" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="SIMADIN" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="simadin-api-base" content="https://simadin-api.mdtamiftahululum001.workers.dev" />
+    <title>SIMADIN Mobile</title>
+    <!--
+      Tanpa layar "pra-JS": aplikasi langsung memasuki satu-satunya layar
+      merek, layar boot milik App.vue (yang juga menangani kegagalan koneksi).
+      Jendela Android memakai bidang hijau polos (#064e2b) — konsisten dan
+      tidak ada dua splash yang saling menyusul.
+    -->
+    <style>
+      :root { color-scheme: dark; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #064e2b;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+    </style>
+    <script>
+      /* Fix "blank hijau" + versi basi: hapus service worker & cache lama sebelum
+         aplikasi boot — WebView APK memuat aset lokal, SW hanya menahan versi lama
+         sehingga update APK tidak pernah tampil (chunk hash lama 404 -> layar kosong). */
+      (function () {
+        try {
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function (rs) {
+              rs.forEach(function (r) { r.unregister(); });
+            }).catch(function () {});
+          }
+          if (window.caches && caches.keys) {
+            caches.keys().then(function (ks) {
+              ks.forEach(function (k) { caches.delete(k); });
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-BJtthkSL.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/assessment-CwKk-A3w.js">
+    <link rel="modulepreload" crossorigin href="/assets/report-card-Cmzb-AzZ.js">
+    <link rel="modulepreload" crossorigin href="/assets/sequence-07sO_9j5.js">
+    <link rel="modulepreload" crossorigin href="/assets/runtime-core.esm-bundler-Do2xmc_V.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-9gItxBGO.js">
+    <link rel="modulepreload" crossorigin href="/assets/runtime-dom.esm-bundler-Dke5uNyO.js">
+    <link rel="modulepreload" crossorigin href="/assets/vue-router-DqrFZV2x.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-jDOnuKro.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-QZWVj0Xi.js">
+    <link rel="modulepreload" crossorigin href="/assets/AppLogo.vue_vue_type_script_setup_true_lang-C7_hZsfH.js">
+    <link rel="modulepreload" crossorigin href="/assets/OfflineNotice.vue_vue_type_script_setup_true_lang-lPlsF78l.js">
+    <link rel="modulepreload" crossorigin href="/assets/avatar-loader-CLXitoSn.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-DHMOI7iB.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-D8m68SD5.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-DyARk3aK.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-D_6mhCj2.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-XOcY7COH.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-BhY79R6U.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-nr8kx_rY.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-BaySIT2H.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-kZnkG16g.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-ZhWAdK_X.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-EIDJ25Nx.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-CYwvuylF.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-yC02eRiN.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-HFQnKrN3.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-BAaMcbiD.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-4YY06r-k.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-D1Zzs9od.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-roqQltv1.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-Dm-LNFS2.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-CgMJg1_D.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CFAcodkS.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

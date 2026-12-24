@@ -92,3 +92,14 @@ Caddyfile
 cloudinary-onboarding.js
 dl-mobile.png
 dl-modal.png
+
+# SIMADIN mobile — build output Android
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/capacitor-android/build/
+mobile/android/local.properties
+mobile/android/.idea/
+mobile/android/captures/
+mobile/android/.cxx/
+*.iml

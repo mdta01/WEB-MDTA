@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- Android 12+ (API 31): splash dikendalikan sistem.
+         Latar hijau + ikon foreground (logo madrasah) — konsisten dengan layar
+         boot hijau milik aplikasi web (index.html background #064e2b),
+         menghilangkan "blank hijau" yang tidak berbranding. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+    </style>
+</resources>

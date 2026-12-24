@@ -1,0 +1,10 @@
+{
+	"appId": "id.sch.simadin.wali",
+	"appName": "SIMADIN Wali",
+	"webDir": "public",
+	"bundledWebRuntime": false,
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#064e2b"
+	}
+}

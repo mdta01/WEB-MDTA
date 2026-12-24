@@ -1,0 +1,93 @@
+name: Build SIMADIN APK (Release)
+
+# Build 4 APK SIMADIN (kepala/guru/bendahara/wali) — SIGNED RELEASE.
+# Trigger: manual, atau saat apapun di folder mobile/ berubah.
+# Hasil: APK di-commit ke public/apk/ (Vercel langsung menyajikannya)
+#        + artifact GitHub untuk arsip.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/build-simadin-apk.yml'
+
+concurrency:
+  group: build-simadin-apk
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK (accept lisensi)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" > /dev/null || true
+
+      - name: Baca versi dari app/build.gradle
+        id: ver
+        run: |
+          VERSION=$(grep -oP 'versionName "\K[0-9.]+' mobile/android/app/build.gradle | head -1)
+          CODE=$(grep -oP 'versionCode \K[0-9]+' mobile/android/app/build.gradle | head -1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "SIMADIN v$VERSION (code $CODE)"
+
+      - name: Build 4 APK signed release
+        run: |
+          cd mobile/android
+          chmod +x gradlew
+          ./gradlew assembleKepalaRelease assembleGuruRelease assembleBendaharaRelease assembleWaliRelease --no-daemon --stacktrace
+
+      - name: Verifikasi signature
+        run: |
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          for role in kepala guru bendahara wali; do
+            APK="mobile/android/app/build/outputs/apk/$role/release/app-$role-release.apk"
+            test -f "$APK" || { echo "::error::APK tidak ada: $APK"; exit 1; }
+            "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK" | head -3
+            echo "$role: tervalidasi (signed release)"
+          done
+
+      - name: Salin APK ke public/apk/
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          mkdir -p public/apk
+          for role in kepala guru bendahara wali; do
+            cp "mobile/android/app/build/outputs/apk/$role/release/app-$role-release.apk" \
+               "public/apk/simadin-$role-$VERSION-release.apk"
+            ls -la "public/apk/simadin-$role-$VERSION-release.apk"
+          done
+
+      - name: Commit APK ke repo (deploy otomatis via Vercel)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/apk/simadin-*-release.apk
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan APK — skip commit"
+          else
+            git commit -m "apk(simadin): rilis ${{ steps.ver.outputs.version }} signed release (CI)"
+            git push origin HEAD:main
+          fi
+
+      - name: Upload artifact (arsip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: simadin-${{ steps.ver.outputs.version }}-release-apk
+          path: public/apk/simadin-*-release.apk
+          retention-days: 90

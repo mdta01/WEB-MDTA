@@ -1,0 +1,10 @@
+{
+	"appId": "id.sch.simadin.guru",
+	"appName": "SIMADIN Guru",
+	"webDir": "public",
+	"bundledWebRuntime": false,
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#064e2b"
+	}
+}

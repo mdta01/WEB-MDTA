@@ -28,7 +28,7 @@ import { KratonSectionHeader } from '@/components/kraton'
 
 // Versi APK — satu sumber kebenaran untuk QR, tombol unduh, dan badge.
 // Naikkan versi ini (dan letakkan berkas di public/apk/) saat rilis baru.
-export const SIMADIN_APK_VERSION = '1.0.8'
+export const SIMADIN_APK_VERSION = '1.0.9'
 
 // Path dasar berkas APK di folder public/ (public/apk/simadin-*.apk)
 const APK_BASE = '/apk/simadin-'
@@ -37,7 +37,7 @@ const APK_BASE = '/apk/simadin-'
 // dari domain resmi (konsisten dengan BASE_URL di Breadcrumbs).
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://mdta-tawangsari.vercel.app'
 
-const APK_SIZE_LABEL = '~6,3 MB'
+const APK_SIZE_LABEL = '~6,6 MB'
 
 type SimadinRole = {
   key: string
@@ -80,7 +80,7 @@ const INSTALL_STEPS = [
 ]
 
 function apkPath(roleKey: string): string {
-  return `${APK_BASE}${roleKey}-${SIMADIN_APK_VERSION}-debug.apk`
+  return `${APK_BASE}${roleKey}-${SIMADIN_APK_VERSION}-release.apk`
 }
 
 export default function UnduhApkSection() {
@@ -210,7 +210,7 @@ export default function UnduhApkSection() {
           <p className="mt-4 pt-4 border-t border-[#e4e2de] text-xs text-[#404944]/70 flex items-start gap-2 leading-relaxed">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#cca72f]" aria-hidden="true" />
             <span>
-              Berkas .apk ditandatangani debug (debug-signed) dan disediakan untuk distribusi
+              Berkas .apk versi rilis (signed release) dan disediakan untuk distribusi
               internal madrasah. Pastikan mengunduh hanya dari situs resmi.
             </span>
           </p>
