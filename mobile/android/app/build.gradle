@@ -20,6 +20,12 @@ android {
     namespace = "id.sch.simadin.app"
     compileSdk = rootProject.ext.compileSdkVersion
 
+    // AGP 9 menonaktifkan resValues secara default — kita butuh untuk
+    // app_name/title_activity_main per flavor.
+    buildFeatures {
+        resValues true
+    }
+
     defaultConfig {
         applicationId "id.sch.simadin.wali"
         minSdkVersion rootProject.ext.minSdkVersion
