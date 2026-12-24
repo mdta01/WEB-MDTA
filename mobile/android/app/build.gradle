@@ -32,8 +32,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // SIMADIN 1.0.9 — HARUS sinkron dengan versi yang tampil di UI aplikasi
         // (SettingsView/LoginView) dan dengan Pusat Unduhan di web (UnduhApkSection).
-        versionCode 110
-        versionName "1.1.0"
+        versionCode 111
+        versionName "1.1.1"
         resValue "string", "title_activity_main", "SIMADIN"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
