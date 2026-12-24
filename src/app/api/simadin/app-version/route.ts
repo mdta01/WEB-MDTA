@@ -26,7 +26,7 @@ import { NextResponse } from 'next/server'
 const SIMADIN_API_APP_VERSION = 'https://simadin-api.mdtamiftahululum001.workers.dev/api/app-version'
 
 /** Versi berkas APK yang benar-benar ada di public/apk/ halaman ini. */
-const LOCAL_FALLBACK_VERSION = '1.1.1'
+const LOCAL_FALLBACK_VERSION = '1.1.2'
 
 interface SimadinAppVersion {
   latest: string

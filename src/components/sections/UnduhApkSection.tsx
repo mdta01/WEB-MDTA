@@ -33,7 +33,7 @@ import { KratonSectionHeader } from '@/components/kraton'
 // Kebijakan versi yang ditampilkan aplikasi diambil dari endpoint APP_VERSION
 // API SIMADIN (lihat /api/simadin/app-version) — halaman ini hanya menyimpan
 // versi berkasnya sendiri; kalau keduanya tidak sama, strip peringatan muncul.
-export const SIMADIN_APK_VERSION = '1.1.1'
+export const SIMADIN_APK_VERSION = '1.1.2'
 
 // Path dasar berkas APK di folder public/ (public/apk/simadin-*.apk)
 const APK_BASE = '/apk/simadin-'

@@ -1,0 +1,1 @@
+import{t as a}from"./assessment-BpQC8GFr.js";const t={akademik:"Akademik",keuangan:"Keuangan",kegiatan:"Kegiatan",umum:"Umum"};function i(e){return e?t[e]??"Umum":"Umum"}function r(e,n=a()){return e.expiresAt?e.expiresAt>=n:!0}export{i as a,r as i};
