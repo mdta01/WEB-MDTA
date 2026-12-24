@@ -74,3 +74,13 @@ cd mobile/android
   tidak disentuh dari repo ini).
 - `versionCode` = angka patch x10? Tidak — pola saat ini: 1.0.8 → code 8,
   1.0.9 → code 9 (major*100+minor*10+patch bila perlu nanti).
+
+## Quirks AGP 9 yang sudah diatasi CI (jangan dihapus)
+
+1. `buildFeatures { resValues true }` — AGP 9 menonaktifkan resValues default;
+   tanpa ini: "defaultConfig contains custom resource values, but the feature is disabled".
+2. Mirror aliyun di root `build.gradle` — Maven Central sering HTTP 429 di runner CI.
+3. `values/ic_launcher_background.xml` template harus dihapus (duplikat dengan
+   `colors.xml`).
+4. Release build meng-obfuscate nama resource (res/-B.png dst.) — normal, ikon
+   tetap muncul via resources.arsc.

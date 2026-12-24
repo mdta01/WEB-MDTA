@@ -37,7 +37,7 @@ const APK_BASE = '/apk/simadin-'
 // dari domain resmi (konsisten dengan BASE_URL di Breadcrumbs).
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://mdta-tawangsari.vercel.app'
 
-const APK_SIZE_LABEL = '~6,6 MB'
+const APK_SIZE_LABEL = '~2,8 MB'
 
 type SimadinRole = {
   key: string
