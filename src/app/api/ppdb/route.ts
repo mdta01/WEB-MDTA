@@ -218,13 +218,25 @@ export async function POST(request: NextRequest) {
         }
         console.warn('PPDB: kolom perluasan juga belum ada — menyimpan data inti saja. WAJIB jalankan /api/admin/migrate-ppdb.')
         // Tingkat 3: data inti saja — kiriman tetap sah untuk panitia.
-        registration = await db.pPDBRegistration.create({ data: baseData })
+        // Pelajaran 30 Des 2026: tingkat ini dulu TIDAK dibungkus try sendiri,
+        // sehingga kegagalan kolom dasar (mis. `address` belum ada) jatuh ke
+        // catch umum dan pendaftar hanya melihat "Terjadi kesalahan server"
+        // tanpa jejak di log yang jelas. Kini dibungkus — pesan ramah + log.
+        try {
+          registration = await db.pPDBRegistration.create({ data: baseData })
+        } catch (thirdError) {
+          console.error('PPDB registration create error (level 3, kolom inti):', thirdError)
+          return NextResponse.json(
+            { error: 'Terjadi kesalahan server saat menyimpan. Silakan coba lagi atau hubungi panitia.' },
+            { status: 500 }
+          )
+        }
       }
     }
 
     return NextResponse.json(registration, { status: 201 })
   } catch (error) {
-    console.error('PPDB registration create error:', error)
+    console.error('PPDB registration create error (luar):', error)
     return NextResponse.json(
       { error: 'Terjadi kesalahan server' },
       { status: 500 }
